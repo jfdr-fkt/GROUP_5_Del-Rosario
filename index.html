@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MultiLP — Operations Research Toolkit</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg-0:#0a0c12; --text:#eef1f8; --text-soft:#c4cad8; --muted:#969db2; --faint:#5e6678;
+    --primary:#5b8cff; --primary-2:#7ea6ff; --primary-ink:#fff;
+    --cyan:#38bdf8; --green:#34d399; --amber:#f7b955; --red:#fb7185; --violet:#a78bfa; --pink:#f472b6; --beam:#ffc24b; --cool:#6bb6ff;
+    --glass-bg:rgba(255,255,255,0.045); --glass-bg-2:rgba(255,255,255,0.03); --glass-border:rgba(255,255,255,0.09); --glass-hl:rgba(255,255,255,0.05);
+    --field-bg:rgba(255,255,255,0.05); --field-border:rgba(255,255,255,0.13);
+    --menu-bg:#161a24; --menu-hover:rgba(255,255,255,0.08);
+    --grid:rgba(255,255,255,0.07); --slot:rgba(255,255,255,0.06);
+    --shadow:0 16px 40px rgba(0,0,0,0.4); --radius:14px; --maxw:1520px;
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+    --bg-0:#eef1f7; --text:#141823; --text-soft:#2c3242; --muted:#5a6273; --faint:#97a0b3;
+    --primary:#3b6fe0; --primary-2:#5b8cff; --primary-ink:#fff;
+    --cyan:#0e8fc4; --green:#15a06a; --amber:#c8861a; --red:#de4a5e; --violet:#6f49c9; --pink:#c63c8e; --beam:#c9810a; --cool:#2f74d6;
+    --glass-bg:rgba(255,255,255,0.66); --glass-bg-2:rgba(255,255,255,0.5); --glass-border:rgba(255,255,255,0.85); --glass-hl:rgba(255,255,255,0.95);
+    --field-bg:rgba(255,255,255,0.8); --field-border:rgba(20,26,50,0.16);
+    --menu-bg:#ffffff; --menu-hover:rgba(20,30,60,0.06);
+    --grid:rgba(20,26,50,0.08); --slot:rgba(20,26,50,0.07);
+    --shadow:0 14px 36px rgba(60,70,110,0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: radial-gradient(1200px 620px at 82% -12%, rgba(91,140,255,0.10), transparent 60%), radial-gradient(900px 520px at -8% 112%, rgba(56,189,248,0.08), transparent 60%), var(--bg-0); color: var(--text); font: 14.5px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Inter", sans-serif; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+  .bg-dots { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.45; background-image: radial-gradient(var(--glass-border) 1px, transparent 1px); background-size: 26px 26px; }
+  h1,h2,h3,h4 { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+  .section-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); }
+  .glass { background: var(--glass-bg); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); border: 1px solid var(--glass-border); box-shadow: var(--shadow), inset 0 1px 0 var(--glass-hl); }
+
+  header.app { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 12px 24px; background: var(--glass-bg); -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%); border-bottom: 1px solid var(--glass-border); transition: transform .3s ease; }
+  header.app.hide { transform: translateY(-115%); }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto; background: linear-gradient(140deg, var(--primary-2), var(--primary)); box-shadow: 0 6px 18px rgba(91,140,255,0.4), inset 0 1px 0 rgba(255,255,255,0.4); display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 16px; }
+  .brand-name { font-weight: 800; font-size: 18px; line-height: 1.1; }
+  .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--field-bg); border: 1px solid var(--glass-border); }
+  .tabs button { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 9px 16px; border-radius: 9px; font: inherit; font-weight: 600; font-size: 14px; transition: .18s; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button.active { background: var(--primary); color: var(--primary-ink); box-shadow: 0 4px 14px rgba(91,140,255,0.35); }
+  .head-actions { display: flex; align-items: center; gap: 12px; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text-soft); font-weight: 600; }
+  .switch input { display: none; }
+  .switch .track { width: 38px; height: 22px; border-radius: 999px; background: var(--field-bg); border: 1px solid var(--field-border); position: relative; transition: background .18s; flex: 0 0 auto; }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .18s, background .18s; }
+  .switch input:checked + .track { background: var(--primary); border-color: transparent; }
+  .switch input:checked + .track::after { transform: translateX(16px); background: #fff; }
+
+  button { background: var(--field-bg); color: var(--text); border: 1px solid var(--field-border); padding: 10px 14px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; transition: transform .05s, border-color .18s, background .18s, filter .18s; }
+  button:hover { border-color: var(--primary); } button:active { transform: translateY(1px); }
+  button.primary { background: linear-gradient(180deg, var(--primary-2), var(--primary)); color: var(--primary-ink); border-color: transparent; font-weight: 800; box-shadow: 0 6px 22px rgba(91,140,255,0.32); }
+  button.primary:hover { filter: brightness(1.06); }
+  button.ghost { background: transparent; } button.small { padding: 6px 11px; font-size: 13px; } button.icon { padding: 8px 10px; line-height: 1; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  input[type=text], input[type=number], textarea { width: 100%; padding: 10px 12px; background: var(--field-bg); color: var(--text); border: 1px solid var(--field-border); border-radius: 10px; font: inherit; outline: none; transition: border-color .15s, box-shadow .15s; }
+  input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(91,140,255,0.22); }
+  textarea { resize: vertical; min-height: 64px; }
+  input[type=number] { -moz-appearance: textfield; } input[type=number]::-webkit-outer-spin-button, input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  select { appearance: none; width: 100%; padding: 9px 30px 9px 11px; background: var(--field-bg); color: var(--text); border: 1px solid var(--field-border); border-radius: 10px; font: inherit; outline: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23969db2' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>"); background-repeat: no-repeat; background-position: right 10px center; }
+  option { background: var(--menu-bg); color: var(--text); }
+  input[type=range] { width: 100%; height: 8px; accent-color: var(--primary); cursor: pointer; }
+
+  .cselect { position: relative; user-select: none; outline: none; }
+  .cselect-display { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--field-bg); border: 1px solid var(--field-border); border-radius: 10px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .cselect-display .cs-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .cs-arrow { flex: 0 0 auto; transition: transform .22s ease; color: var(--muted); }
+  .cselect.open .cs-arrow { transform: rotate(180deg); color: var(--primary); }
+  .cselect.open .cselect-display { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(91,140,255,0.22); }
+  .cselect.locked .cselect-display { opacity: .55; cursor: not-allowed; }
+  .cselect-menu { position: fixed; z-index: 2000; background: var(--menu-bg); border: 1px solid var(--glass-border); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; max-height: 300px; overflow: auto; display: none; }
+  .cselect-menu.open { display: block; animation: pop .14s ease; }
+  @keyframes pop { from { opacity: 0; transform: translateY(-4px);} to { opacity: 1; transform: none; } }
+  .cselect-opt { padding: 9px 11px; border-radius: 8px; cursor: pointer; color: var(--text-soft); font-weight: 600; font-size: 14px; }
+  .cselect-opt:hover, .cselect-opt.sel { background: var(--menu-hover); color: var(--text); }
+  .cselect-glabel { padding: 8px 11px 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .cfg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .stack > * + * { margin-top: 14px; }
+  .toggle-group { display: inline-flex; border: 1px solid var(--field-border); border-radius: 10px; overflow: hidden; flex-wrap: wrap; }
+  .toggle-group button { border: 0; border-radius: 0; background: var(--field-bg); padding: 9px 13px; font-size: 13px; }
+  .toggle-group button + button { border-left: 1px solid var(--field-border); }
+  .toggle-group button.active { background: var(--primary); color: var(--primary-ink); font-weight: 700; }
+
+  main { max-width: var(--maxw); margin: 0 auto; padding: 22px 24px; }
+  .view { display: none; } .view.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none; } }
+  .grid-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 980px) { .grid-eq { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .panel { border-radius: var(--radius); padding: 18px 18px 20px; margin-bottom: 16px; }
+  .panel:last-child { margin-bottom: 0; }
+  .col .panel { margin-bottom: 0; }
+  .panel > .phead { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; border-bottom: 1px solid var(--glass-border); padding-bottom: 12px; flex-wrap: wrap; }
+  h3.sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin: 18px 0 8px; }
+
+  .pipeline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; font-size: 13px; padding: 10px 14px; border-radius: 12px; }
+  .pipeline .lede { color: var(--muted); font-weight: 700; margin-right: 4px; }
+  .pipeline .step { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; color: var(--text-soft); text-decoration: none; }
+  .pipeline .step:hover { background: var(--field-bg); }
+  .pipeline .step .num { width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: #fff; font-weight: 800; font-size: 11px; }
+  .pipeline .arrow { color: var(--faint); }
+
+  table.constraints { width: 100%; border-collapse: collapse; }
+  table.constraints th { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; text-align: left; padding: 4px 6px; font-weight: 700; }
+  table.constraints td { padding: 5px 3px; vertical-align: middle; }
+  table.constraints td input, table.constraints td select { padding: 8px 9px; }
+  table.constraints td.coef { width: 22%; } table.constraints td.var { width: 9%; color: var(--muted); text-align: center; }
+  table.constraints td.op { width: 16%; } table.constraints td.rhs { width: 20%; } table.constraints td.action { width: 36px; text-align: center; }
+  .var-sub { color: var(--primary-2); font-weight: 700; }
+
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; background: var(--field-bg); border: 1px solid var(--field-border); color: var(--muted); }
+  .pill.binding { color: var(--beam); background: rgba(255,194,75,0.13); font-weight: 700; } .pill.slack { color: var(--green); background: rgba(52,211,153,0.12); } .pill.optimal { color: #1c1600; background: var(--beam); font-weight: 800; }
+
+  .result-headline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 16px 18px; border-radius: 13px; background: rgba(91,140,255,0.10); }
+  .result-headline .z-value { font-size: 34px; font-weight: 800; color: var(--primary-2); line-height: 1; } .result-headline .z-label { color: var(--muted); font-size: 13.5px; }
+  .decision { display: flex; gap: 13px; align-items: flex-start; margin-top: 16px; padding: 15px 16px; border-radius: 13px; background: var(--glass-bg-2); border: 1px solid var(--glass-border); }
+  .decision .ico { font-size: 22px; flex: 0 0 auto; } .decision .t { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--primary-2); font-weight: 800; margin-bottom: 4px; } .decision .b { font-size: 14.5px; } .decision em { color: var(--primary-2); font-style: normal; font-weight: 700; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; column-gap: 16px; row-gap: 7px; margin-top: 16px; } .kv .k { color: var(--muted); }
+
+  table.data { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+  table.data th, table.data td { text-align: right; padding: 8px 11px; border-bottom: 1px solid var(--glass-border); }
+  table.data th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
+  table.data th:first-child, table.data td:first-child { text-align: left; } table.data tbody tr:last-child td { border-bottom: none; } table.data .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, Consolas, monospace; }
+
+  .mtx-row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 14px 0; } .mtx-row > div { display: flex; align-items: center; gap: 8px; } .mtx-label { color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+  .matrix { display: inline-flex; align-items: stretch; } .bracket { width: 9px; border: 2px solid var(--primary); align-self: stretch; } .bracket.l { border-right: none; border-radius: 6px 0 0 6px; } .bracket.r { border-left: none; border-radius: 0 6px 6px 0; }
+  .matrix-cells { display: inline-grid; gap: 6px 18px; padding: 9px 13px; background: var(--field-bg); } .matrix-cells .cell { text-align: center; font-size: 14px; min-width: 36px; font-variant-numeric: tabular-nums; font-family: ui-monospace, Consolas, monospace; }
+  .equation { font-family: ui-monospace, Consolas, monospace; font-size: 14px; padding: 10px 14px; background: var(--field-bg); border-radius: 10px; margin: 8px 0; } .muted-note { color: var(--muted); font-size: 13px; }
+  .step-list { margin: 0; padding-left: 0; list-style: none; font-size: 13.5px; } .step-list li { padding: 8px 11px; margin-bottom: 6px; background: var(--field-bg); border-radius: 8px; display: flex; gap: 8px; align-items: baseline; }
+  .step-list li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: var(--muted); margin-top: 6px; }
+  .step-list li.feasible::before { background: var(--green); } .step-list li.infeasible::before { background: var(--red); } .step-list li.infeasible { opacity: 0.6; } .step-list li.optimal::before { background: var(--beam); } .step-list li.optimal { font-weight: 600; } .step-list .mono { font-family: ui-monospace, Consolas, monospace; }
+  svg.graph { width: 100%; height: auto; aspect-ratio: 1.1 / 1; background: var(--field-bg); border-radius: 12px; border: 1px solid var(--glass-border); display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 12px; font-size: 13px; color: var(--muted); } .legend-item { display: flex; align-items: center; gap: 7px; } .legend-swatch { width: 18px; height: 4px; border-radius: 2px; flex: 0 0 auto; } .legend-dot { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 auto; }
+  details { border: 1px solid var(--glass-border); border-radius: 11px; margin-top: 14px; background: var(--field-bg); } details summary { padding: 12px 14px; cursor: pointer; color: var(--text-soft); font-weight: 600; list-style: none; } details summary::-webkit-details-marker { display: none; } details summary::before { content: "▸ "; color: var(--primary); } details[open] summary::before { content: "▾ "; } details[open] summary { border-bottom: 1px solid var(--glass-border); } details .details-body { padding: 14px; }
+
+  /* battery */
+  .builder-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .grp-stepper { display: inline-flex; align-items: center; gap: 8px; }
+  .batt-btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 800; padding: 0; }
+  .batt-circle { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #0c1018; border: 2px solid var(--glass-border); position: relative; font-size: 15px; }
+  .batt-circle::before { content: ""; position: absolute; top: -5px; left: 50%; transform: translateX(-50%); width: 12px; height: 5px; border-radius: 2px 2px 0 0; background: rgba(0,0,0,0.35); }
+  svg.builder { width: 100%; height: auto; aspect-ratio: 16/9; min-height: 360px; background: var(--field-bg); border-radius: 12px; border: 1px solid var(--glass-border); display: block; touch-action: none; cursor: crosshair; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 10px; }
+  .metric { padding: 12px 14px; border-radius: 12px; background: var(--glass-bg-2); border: 1px solid var(--glass-border); }
+  .metric .m-lab { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+  .metric .m-val { font-size: 20px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; line-height: 1.15; } .metric .m-val small { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .metric .m-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; } @media (max-width: 760px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--glass-bg-2); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px 14px; } .chart-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; } svg.chart { width: 100%; height: auto; aspect-ratio: 16/10; display: block; }
+  .warn-list { display: flex; flex-direction: column; gap: 8px; } .warn { display: flex; gap: 9px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--field-bg); font-size: 13px; } .warn .wico { flex: 0 0 auto; font-size: 15px; line-height: 1.3; }
+  .warn.danger { background: rgba(251,113,133,0.12); } .warn.warn { background: rgba(247,185,85,0.12); } .warn.ok { background: rgba(52,211,153,0.10); }
+  .load-val { margin-left: auto; font-size: 18px; font-weight: 800; color: var(--primary-2); font-variant-numeric: tabular-nums; }
+  code.k { font-family: ui-monospace, Consolas, monospace; background: var(--field-bg); padding: 2px 6px; border-radius: 6px; border: 1px solid var(--field-border); font-size: 13px; }
+  .lp-wide { display: none; grid-template-columns: 1.15fr 0.85fr; gap: 16px; margin-top: 18px; align-items: start; }
+  .lp-wide.show { display: grid; }
+  @media (max-width: 920px) { .lp-wide { grid-template-columns: 1fr; } }
+  .lp-wide .panel { margin-bottom: 0; }
+  .del-btn { width: 28px; height: 28px; border-radius: 8px; padding: 0; display: inline-grid; place-items: center; background: rgba(251,113,133,0.15); color: var(--red); border: 1px solid rgba(251,113,133,0.3); font-size: 14px; line-height: 1; cursor: pointer; transition: background .15s; }
+  .del-btn:hover { background: rgba(251,113,133,0.3); border-color: var(--red); }
+  .graph-controls { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .vtx-table-wrap { margin-top: 12px; font-size: 13px; }
+  .vtx-table-wrap table.data th { cursor: pointer; user-select: none; }
+  .vtx-table-wrap table.data th:hover { color: var(--primary-2); }
+  /* Analyzer — solid popup, no glass */
+  .analyzer-win { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); width: 1000px; max-width: 96vw; max-height: 90vh; border-radius: 18px; z-index: 70; display: flex; flex-direction: column; overflow: hidden; background: #0f1117; border: 1px solid rgba(255,255,255,0.11); box-shadow: 0 24px 64px rgba(0,0,0,0.7); }
+  html[data-theme="light"] .analyzer-win { background: #18191f; }
+  .aw-head { display: flex; align-items: center; gap: 10px; padding: 13px 18px; cursor: move; border-bottom: 1px solid rgba(255,255,255,0.08); font-weight: 700; font-size: 15px; user-select: none; touch-action: none; color: #e8ecf4; }
+  .aw-head .aw-close { margin-left: auto; padding: 5px 10px; border-radius: 8px; font-size: 13px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: #aab; cursor: pointer; }
+  .aw-head .aw-close:hover { background: rgba(251,113,133,0.2); color: #fb7185; }
+  .aw-body { display: flex; flex: 1; min-height: 0; }
+  .aw-sidebar { width: 176px; flex: 0 0 auto; padding: 14px 10px; overflow-y: auto; background: rgba(0,0,0,0.3); border-right: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; gap: 7px; }
+  .aw-metric { padding: 9px 11px; border-radius: 10px; }
+  .aw-metric .am-lab { font-size: 9px; text-transform: uppercase; letter-spacing: 0.07em; color: rgba(255,255,255,0.45); font-weight: 700; margin-bottom: 2px; }
+  .aw-metric .am-val { font-size: 16px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .aw-main { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .aw-slider-row { display: flex; align-items: center; gap: 12px; }
+  .aw-slider-row input[type=range] { flex: 1; }
+  .aw-load { font-size: 20px; font-weight: 800; color: #7ea6ff; font-variant-numeric: tabular-nums; min-width: 76px; text-align: right; }
+  .aw-over-warn { background: rgba(251,113,133,0.18); border: 1px solid rgba(251,113,133,0.4); border-radius: 10px; padding: 9px 12px; font-size: 12px; color: #fb7185; font-weight: 700; margin-top: 2px; }
+  .aw-hint { font-size: 12px; color: rgba(255,255,255,0.35); }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 12px 18px; border-radius: 12px; z-index: 80; font-size: 14px; max-width: 80%; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; } .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); } .toast.error { color: var(--red); }
+  footer.app { max-width: var(--maxw); margin: 0 auto; padding: 8px 24px 34px; color: var(--faint); font-size: 12.5px; }
+  @media print { .bg-dots, header.app, .pipeline, .toast, button, .builder-toolbar { display: none !important; } body { background: #fff; color: #000; } .glass, .panel, .metric, .chart-card { background: #fff !important; backdrop-filter: none !important; border-color: #ccc !important; box-shadow: none !important; } main { padding: 0; } .view { display: block !important; } .grid-eq { display: block; } }
+</style>
+</head>
+<body>
+<div class="bg-dots" aria-hidden="true"></div>
+
+<header class="app" id="appHeader">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">M</div><div class="brand-name">MultiLP</div></div>
+  <nav class="tabs" id="tabs" role="tablist"><button data-view="lp" class="active" role="tab">LP Solver</button><button data-view="battery" role="tab">Battery Pack</button></nav>
+  <div class="head-actions"><label class="switch"><input type="checkbox" id="demoToggle" /><span class="track"></span>Demo data</label><button class="ghost icon" id="btnTheme" title="Toggle light / dark">🌓</button><button class="ghost small" id="btnPrint">Print / PDF</button></div>
+</header>
+
+<main>
+  <!-- LP -->
+  <div class="view active" id="view-lp">
+    <nav class="pipeline glass"><span class="lede">OR framework:</span><a class="step" href="#sec-define"><span class="num">1</span> Model</a><span class="arrow">→</span><a class="step" href="#sec-matrix"><span class="num">2</span> Matrix</a><span class="arrow">→</span><a class="step" href="#sec-solution"><span class="num">3</span> Solve</a><span class="arrow">→</span><a class="step" href="#sec-graph"><span class="num">4</span> Graph</a><span class="arrow">→</span><a class="step" href="#sec-solution"><span class="num">5</span> Decide</a></nav>
+    <div class="grid-eq">
+      <section class="col">
+        <div class="panel glass" id="sec-define"><div class="phead"><span class="section-label">Problem</span></div><div class="stack"><div class="field-row"><div><label>Load scenario</label><div id="presetSelectMount"></div></div><div><label for="problemTitle">Title</label><input id="problemTitle" type="text" /></div></div><div><label for="problemStatement">Real-world problem statement</label><textarea id="problemStatement" rows="4"></textarea></div></div></div>
+        <div class="panel glass"><div class="phead"><span class="section-label">Variables &amp; objective</span></div><div class="field-row"><div><label for="varName1">x₁ — represents</label><input id="varName1" type="text" /></div><div><label for="varName2">x₂ — represents</label><input id="varName2" type="text" /></div></div><h3 class="sub">Objective function</h3><div class="field-row" style="align-items:end;"><div><label>Optimize</label><div class="toggle-group" id="objSense"><button type="button" data-sense="max" class="active">Maximize</button><button type="button" data-sense="min">Minimize</button></div></div><div><label for="objUnit">Z units (optional)</label><input id="objUnit" type="text" placeholder="e.g. ₱, ×1000 lm" /></div></div><div class="field-row" style="margin-top:14px;"><div><label>c₁ — coefficient of x₁</label><input id="objC1" type="number" step="any" /></div><div><label>c₂ — coefficient of x₂</label><input id="objC2" type="number" step="any" /></div></div><div class="equation" id="objEqPreview"></div><p class="muted-note" style="margin:8px 2px 0;">Both variables are non-negative (x₁, x₂ ≥ 0).</p></div>
+        <div class="panel glass"><div class="phead"><span class="section-label">Constraints</span></div><table class="constraints"><thead><tr><th>Name</th><th colspan="3" style="text-align:center;">Linear expression</th><th>≤ / = / ≥</th><th>RHS</th><th></th></tr></thead><tbody id="constraintsBody"></tbody></table><div style="margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;"><button class="small" id="btnAddConstraint">+ Add constraint</button><span class="muted-note">Non-negativity is added automatically.</span></div></div>
+        <div class="panel glass" style="text-align:center;"><button class="primary" id="btnSolve" style="width:100%; padding:14px; font-size:15px;">⚡ Solve &amp; Visualize</button></div>
+      </section>
+      <section class="col">
+        <div class="panel glass"><div class="phead"><span class="section-label">Mathematical model</span></div><div id="modelDisplay"></div></div>
+        <div class="panel glass" id="sec-matrix"><div class="phead"><span class="section-label">Matrix representation</span></div><div id="matrixDisplay"></div></div>
+        <div class="panel glass" id="sec-solution"><div class="phead"><span class="section-label">Linear programming solution</span></div><div id="solutionDisplay"></div></div>
+      </section>
+    </div>
+    <div class="lp-wide" id="lpWide">
+      <div class="panel glass" id="sec-graph"><div class="phead"><span class="section-label">Graphical method</span><div class="graph-controls"><button class="small ghost" id="btnGraphReset" title="Reset zoom/pan">⟳ Reset</button><span class="muted-note" style="font-size:11px;">Ctrl+scroll zoom · Shift+scroll pan</span></div></div><svg class="graph" id="graph" viewBox="0 0 600 540" preserveAspectRatio="xMidYMid meet" style="cursor:crosshair;"></svg><div class="legend" id="graphLegend"></div><div class="vtx-table-wrap" id="graphVertexTable"></div></div>
+      <div class="panel glass"><div class="phead"><span class="section-label">Step-by-step work</span><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;"><div class="toggle-group" id="stepFilter"><button data-f="all" class="active">All</button><button data-f="feasible">Feasible</button><button data-f="optimal">Optimal</button></div><div class="toggle-group" id="stepSort"><button data-s="order" class="active">Order</button><button data-s="z">By Z</button></div></span></div><details open><summary>Corner-point enumeration</summary><div class="details-body"><p class="muted-note" style="margin-top:0;">For a 2-variable LP, the optimum occurs at a <strong>vertex</strong> of the feasible region. The solver intersects every pair of constraint lines, checks feasibility, then evaluates Z at each feasible vertex.</p><ol class="step-list" id="stepsList"></ol></div></details></div>
+    </div>
+  </div>
+
+  <!-- BATTERY -->
+  <div class="view" id="view-battery">
+    <div class="panel glass">
+      <div class="phead"><span class="section-label">Cell</span><span id="cellLockNote" style="margin-left:auto;" class="muted-note"></span></div>
+      <div class="cfg-grid">
+        <div><label>Manufacturer</label><div id="mfrMount"></div></div>
+        <div><label>Model</label><div id="modelMount"></div></div>
+        <div><label>Form factor</label><div id="formMount"></div></div>
+        <div><label>Chemistry</label><div id="chemMount"></div></div>
+      </div>
+      <div id="cellSpecLine" class="muted-note" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="panel glass">
+      <div class="builder-toolbar">
+        <div class="toggle-group" id="toolSel"><button data-tool="place" class="active">✚ Place</button><button data-tool="erase">🧽 Erase</button><button data-tool="connect">🔗 Connect</button></div>
+        <div class="grp-stepper"><button class="batt-btn" id="grpMinus">−</button><div class="batt-circle" id="activeGroupDisp">1</div><button class="batt-btn" id="grpPlus">＋</button><span class="muted-note">series group</span></div>
+        <div class="toggle-group" id="layoutPack"><button data-pack="grid" class="active">Grid</button><button data-pack="stagger">Staggered</button></div>
+        <div class="toggle-group" id="layerSel"><button data-layer="both" class="active">Both</button><button data-layer="top">Top</button><button data-layer="bottom">Bottom</button></div>
+        <button class="small" id="btnManualMode" title="Toggle manual wiring — draw your own S/P connections">🔌 Manual wiring</button>
+        <button class="small" id="btnClearManual" title="Clear all manual connections" style="display:none;">✕ Clr conns</button>
+        <button class="small" id="btnAnalyzer" style="margin-left:auto;">📈 Analyzer</button>
+        <button class="small" id="btnResetView">Reset view</button>
+        <span class="muted-note">Ctrl+scroll zoom · Shift+scroll pan · right-click erase/delete wire</span>
+      </div>
+      <svg class="builder" id="builderSvg" viewBox="0 0 820 460" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="legend" id="builderLegend"></div>
+    </div>
+
+    <div class="grid-eq">
+      <section class="col">
+        <div class="panel glass"><div class="phead"><span class="section-label">Metrics</span><span id="packConfig" style="margin-left:auto;font-weight:800;color:var(--primary-2);"></span></div><div class="metrics" id="batteryStats"></div></div>
+        <div class="panel glass"><div class="phead"><span class="section-label">Build from my cells</span></div><p class="muted-note" style="margin-top:0;">Paste measured cells — capacities, or <code class="k">mAh:mΩ</code> pairs — then set S &amp; P and build. Cells are sorted and balanced across parallel groups.</p><textarea id="measInput" rows="3" placeholder="2300, 2450, 2344, 2298    —or—    2300:9.9, 2450:11.2, 2344:12.3, 2298:9.8"></textarea><div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap;"><button class="small primary" id="btnBuildMeas">Build pack from these</button><span class="muted-note">uses S &amp; P below</span></div></div>
+      </section>
+      <section class="col">
+        <div class="panel glass"><div class="phead"><span class="section-label">Layout &amp; generate</span></div>
+          <div class="field-row"><div><label>Grid columns: <span id="gridColsV"></span></label><input type="range" id="gridColsR" min="4" max="30" step="1" /></div><div><label>Grid rows: <span id="gridRowsV"></span></label><input type="range" id="gridRowsR" min="4" max="24" step="1" /></div></div>
+          <div style="margin-top:12px;"><label>Cell spacing (mm)</label><input id="lySpacing" type="number" step="0.1" value="2" /></div>
+          <h3 class="sub">Quick generate</h3>
+          <div class="field-row"><div><label>Series (S)</label><input id="genS" type="number" min="1" max="24" value="4" /></div><div><label>Parallel (P)</label><input id="genP" type="number" min="1" max="24" value="2" /></div></div>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;"><button class="small" id="btnGenerate">Generate grid</button><button class="small" id="btnClearPack">Clear pack</button><button class="small" id="btnClearWires">Clear wires</button></div>
+        </div>
+        <div class="panel glass"><div class="phead"><span class="section-label">Connections &amp; safety</span></div>
+          <div class="field-row"><div><label>Strip material</label><div class="toggle-group" id="stripMat"><button data-mat="nickel" class="active">Nickel</button><button data-mat="nps">Ni-steel</button><button data-mat="copper">Copper</button></div></div><div><label>Jumper wire (AWG)</label><input id="wireGauge" type="number" min="6" max="30" step="1" value="14" /></div></div>
+          <div class="field-row" style="margin-top:12px;"><div><label>Strip width (mm)</label><input id="stripW" type="number" step="0.5" value="8" /></div><div><label>Strip thickness (mm)</label><input id="stripT" type="number" step="0.01" value="0.15" /></div></div>
+          <h3 class="sub">Safety checks</h3><div class="warn-list" id="warnList"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="analyzer-win" id="analyzerWin" style="display:none;">
+      <div class="aw-head" id="analyzerHead"><span>📈 Performance Analyzer</span><button class="aw-close" id="analyzerClose">✕</button></div>
+      <div class="aw-body">
+        <div class="aw-sidebar" id="analyzerSidebar"><div class="aw-hint" style="padding:8px;">Place cells to see metrics.</div></div>
+        <div class="aw-main">
+          <div class="aw-slider-row"><input type="range" id="loadSlider" min="0" max="100" step="1" value="10" /><span class="aw-load" id="loadValue">—</span></div>
+          <div class="aw-hint">Drag slider to set discharge current — markers track the load. Warning shown if current exceeds pack rating.</div>
+          <div class="charts-grid"><div class="chart-card"><div class="chart-title">Terminal Voltage vs Current</div><svg class="chart" id="chartVterm" viewBox="0 0 480 300"></svg></div><div class="chart-card"><div class="chart-title">Voltage Sag vs Current</div><svg class="chart" id="chartSag" viewBox="0 0 480 300"></svg></div><div class="chart-card"><div class="chart-title">Delivered Power vs Current</div><svg class="chart" id="chartPower" viewBox="0 0 480 300"></svg></div><div class="chart-card"><div class="chart-title">Power Loss vs Current</div><svg class="chart" id="chartLoss" viewBox="0 0 480 300"></svg></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer class="app"></footer>
+<div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+function fmt(n, d = 4) { if (n == null || Number.isNaN(n)) return "—"; if (!Number.isFinite(n)) return n > 0 ? "∞" : "−∞"; const r = Math.round(n * 1e8) / 1e8; if (Math.abs(r) < 1e-9) return "0"; if (Number.isInteger(r)) return r.toString(); return parseFloat(r.toFixed(d)).toString(); }
+function curParts(unit) { const u = String(unit || "").trim(); const m = u.match(/^([₱$€£¥])\s*(.*)$/); return m ? { sym: m[1], rest: m[2].trim() } : { sym: "", rest: u }; }
+function withUnit(val, unit) { const c = curParts(unit); return c.sym ? `${c.sym} ${val}${c.rest ? " " + c.rest : ""}` : (c.rest ? `${val} ${c.rest}` : String(val)); }
+function showToast(msg, err = false) { const t = $("toast"); t.textContent = msg; t.classList.toggle("error", !!err); t.classList.add("show"); clearTimeout(showToast._t); showToast._t = setTimeout(() => t.classList.remove("show"), 2600); }
+function escapeAttr(s) { return String(s).replace(/"/g, "&quot;"); }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function svgEl(t, a) { const e = document.createElementNS("http://www.w3.org/2000/svg", t); for (const k in a) e.setAttribute(k, a[k]); return e; }
+function addLine(s, x1, y1, x2, y2, a) { s.appendChild(svgEl("line", { x1, y1, x2, y2, ...a })); }
+function addText(s, x, y, t, a) { const e = svgEl("text", { x, y, ...(a || {}) }); e.textContent = t; s.appendChild(e); return e; }
+function niceCeil(v) { if (v <= 0) return 1; const m = Math.pow(10, Math.floor(Math.log10(v))), n = v / m; let r; if (n <= 1) r = 1; else if (n <= 2) r = 2; else if (n <= 2.5) r = 2.5; else if (n <= 5) r = 5; else r = 10; return r * m; }
+function niceStep(r, t) { return niceCeil(r / t); }
+function clampInt(v, lo, hi) { v = Math.round(v); if (!Number.isFinite(v)) v = lo; return Math.max(lo, Math.min(hi, v)); }
+
+/* custom dropdown */
+const CHEV = `<svg class="cs-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+let OPEN_CS = null;
+function makeSelect(mountId, items, value, onChange, opts) {
+  const mount = $(mountId); mount.innerHTML = ""; opts = opts || {};
+  const el = document.createElement("div"); el.className = "cselect" + (opts.locked ? " locked" : ""); el.tabIndex = 0;
+  const disp = document.createElement("div"); disp.className = "cselect-display"; const lab = document.createElement("span"); lab.className = "cs-label";
+  disp.appendChild(lab); disp.insertAdjacentHTML("beforeend", CHEV);
+  const menu = document.createElement("div"); menu.className = "cselect-menu"; el.append(disp, menu); mount.appendChild(el);
+  let cur = value;
+  function build() { menu.innerHTML = ""; let lg = null; items.forEach(it => { if (it.group && it.group !== lg) { const g = document.createElement("div"); g.className = "cselect-glabel"; g.textContent = it.group; menu.appendChild(g); lg = it.group; } const o = document.createElement("div"); o.className = "cselect-opt" + (it.value === cur ? " sel" : ""); o.textContent = it.label; o.addEventListener("click", () => { cur = it.value; closeMenu(); build(); onChange(it.value); }); menu.appendChild(o); }); const f = items.find(i => i.value === cur); lab.textContent = f ? f.label : (opts.placeholder || "Select…"); }
+  function position() { const r = disp.getBoundingClientRect(); menu.style.left = r.left + "px"; menu.style.width = r.width + "px"; menu.style.top = (r.bottom + 6) + "px"; menu.style.maxHeight = Math.min(300, window.innerHeight - r.bottom - 16) + "px"; const mh = menu.offsetHeight; if (r.bottom + 6 + mh > window.innerHeight && r.top - 6 - mh > 8) { menu.style.top = (r.top - 6 - mh) + "px"; menu.style.maxHeight = Math.min(300, r.top - 16) + "px"; } }
+  function openMenu() { if (OPEN_CS && OPEN_CS !== el) OPEN_CS._close(); document.body.appendChild(menu); el.classList.add("open"); menu.classList.add("open"); position(); OPEN_CS = el; }
+  function closeMenu() { el.classList.remove("open"); menu.classList.remove("open"); if (menu.parentNode !== el) el.appendChild(menu); if (OPEN_CS === el) OPEN_CS = null; }
+  if (!opts.locked) disp.addEventListener("click", () => { if (menu.classList.contains("open")) closeMenu(); else openMenu(); });
+  build(); el._set = v => { cur = v; build(); }; el._close = closeMenu; el._position = position; return el;
+}
+document.addEventListener("click", e => { if (OPEN_CS && !e.target.closest(".cselect") && !e.target.closest(".cselect-menu")) OPEN_CS._close(); });
+window.addEventListener("scroll", () => { if (OPEN_CS) OPEN_CS._position(); }, true);
+window.addEventListener("resize", () => { if (OPEN_CS) OPEN_CS._position(); });
+
+/* ===== LP ===== */
+const PRESETS = {
+  blank: { title: "", statement: "", var1: "x₁", var2: "x₂", sense: "max", objUnit: "", c1: 0, c2: 0, constraints: [] },
+  flashlight: { title: "Flashlight Build Planner", statement: "A flashlight hobbyist plans how many of two builds to make this month. The 'Pocket Rocket' is a compact ~10,000-lumen EDC; the 'Lumen Monster' is a ~50,000-lumen thrower. Given a fixed budget, limited build hours, and parts stock, how many of each maximize total lumen output?", var1: "Pocket Rocket builds", var2: "Lumen Monster builds", sense: "max", objUnit: "×1000 lm", c1: 10, c2: 50, constraints: [{ name: "Budget (₱)", a1: 800, a2: 3500, op: "<=", b: 20000 }, { name: "Build hours", a1: 4, a2: 16, op: "<=", b: 120 }, { name: "Emitter stock", a1: 3, a2: 12, op: "<=", b: 80 }, { name: "Driver count", a1: 1, a2: 1, op: "<=", b: 10 }] },
+  bakery: { title: "Bakery Production Mix", statement: "A small bakery makes bread loaves and pastry batches each day. Maximize profit given flour, oven, and labor limits.", var1: "Bread loaves", var2: "Pastry batches", sense: "max", objUnit: "₱ profit", c1: 40, c2: 70, constraints: [{ name: "Flour (kg)", a1: 0.5, a2: 1.2, op: "<=", b: 60 }, { name: "Oven hours", a1: 0.4, a2: 0.6, op: "<=", b: 32 }, { name: "Labor hours", a1: 0.3, a2: 0.5, op: "<=", b: 24 }] },
+  farm: { title: "Two-Crop Farm Plan", statement: "A farmer divides land between two crops consuming land, water, and fertilizer differently. Maximize profit.", var1: "Hectares of wheat", var2: "Hectares of corn", sense: "max", objUnit: "₱ profit", c1: 50, c2: 80, constraints: [{ name: "Land (ha)", a1: 1, a2: 1, op: "<=", b: 40 }, { name: "Water (m³)", a1: 30, a2: 20, op: "<=", b: 900 }, { name: "Fertilizer (kg)", a1: 4, a2: 8, op: "<=", b: 240 }] },
+  diet: { title: "Diet Cost Minimization", statement: "Find the cheapest mix of two foods meeting daily nutrition minimums.", var1: "Servings of rice", var2: "Servings of chicken", sense: "min", objUnit: "₱ cost", c1: 8, c2: 25, constraints: [{ name: "Protein (g)", a1: 2, a2: 30, op: ">=", b: 50 }, { name: "Calories", a1: 350, a2: 250, op: ">=", b: 2000 }, { name: "Iron (mg)", a1: 1, a2: 2, op: ">=", b: 12 }] },
+  investment: { title: "Investment Portfolio Mix", statement: "Allocate ₱100k between stocks and bonds. At least ₱20k in bonds; risk score ≤ 250. Maximize expected return.", var1: "₱000 in stocks", var2: "₱000 in bonds", sense: "max", objUnit: "₱000 return", c1: 0.12, c2: 0.06, constraints: [{ name: "Total budget (₱000)", a1: 1, a2: 1, op: "<=", b: 100 }, { name: "Risk score", a1: 4, a2: 1, op: "<=", b: 250 }, { name: "Min in bonds (₱000)", a1: 0, a2: 1, op: ">=", b: 20 }] }
+};
+const state = { title: "", statement: "", var1: "x₁", var2: "x₂", sense: "max", objUnit: "", c1: 0, c2: 0, constraints: [], lastResult: null, stepFilter: "all", stepSort: "order" };
+let presetCS = null;
+
+/* ===== CELL LIBRARY ===== */
+const CHEM = { LIION: { nomV: 3.6, maxV: 4.2, minV: 2.5, label: "Li-ion" }, LFP: { nomV: 3.2, maxV: 3.65, minV: 2.0, label: "LFP" }, LIPO: { nomV: 3.7, maxV: 4.2, minV: 3.0, label: "LiPo" } };
+const FORM_DIM = { "18650": { d: 18.6, h: 65.2 }, "20700": { d: 20.2, h: 70.2 }, "21700": { d: 21.2, h: 70.2 }, "26650": { d: 26.2, h: 65.4 }, "26700": { d: 26.2, h: 70 }, "32650": { d: 32.2, h: 65.4 }, "32700": { d: 32.2, h: 70.2 } };
+/* Figures are best-effort from public datasheets; IR (internal resistance, AC 1kHz) is approximate and varies by batch/age. */
+const CELL_LIB = [
+  // ---- 18650 Li-ion ----
+  { id: "sam25r", mfr: "Samsung", name: "INR18650-25R", form: "18650", chem: "LIION", cap: 2500, maxA: 20, ir: 13, w: 45, price: 4 },
+  { id: "sam30q", mfr: "Samsung", name: "INR18650-30Q", form: "18650", chem: "LIION", cap: 3000, maxA: 15, ir: 22, w: 48, price: 4.5 },
+  { id: "sam35e", mfr: "Samsung", name: "INR18650-35E", form: "18650", chem: "LIION", cap: 3500, maxA: 8, ir: 30, w: 50, price: 5 },
+  { id: "sam26f", mfr: "Samsung", name: "ICR18650-26F", form: "18650", chem: "LIION", cap: 2600, maxA: 5.2, ir: 40, w: 47, price: 3.5 },
+  { id: "vtc5a", mfr: "Murata", name: "US18650VTC5A", form: "18650", chem: "LIION", cap: 2600, maxA: 25, ir: 13, w: 47, price: 6 },
+  { id: "vtc6", mfr: "Murata", name: "US18650VTC6", form: "18650", chem: "LIION", cap: 3000, maxA: 20, ir: 16, w: 47, price: 6 },
+  { id: "lghg2", mfr: "LG", name: "INR18650-HG2", form: "18650", chem: "LIION", cap: 3000, maxA: 20, ir: 18, w: 47, price: 5 },
+  { id: "lghe4", mfr: "LG", name: "INR18650-HE4", form: "18650", chem: "LIION", cap: 2500, maxA: 20, ir: 15, w: 46, price: 4.5 },
+  { id: "lgmj1", mfr: "LG", name: "INR18650-MJ1", form: "18650", chem: "LIION", cap: 3500, maxA: 10, ir: 25, w: 49, price: 5 },
+  { id: "lgm26", mfr: "LG", name: "INR18650-M26", form: "18650", chem: "LIION", cap: 2600, maxA: 10, ir: 30, w: 47, price: 4 },
+  { id: "ncrb", mfr: "Panasonic", name: "NCR18650B", form: "18650", chem: "LIION", cap: 3400, maxA: 6, ir: 35, w: 48, price: 4 },
+  { id: "ncrbd", mfr: "Panasonic", name: "NCR18650BD", form: "18650", chem: "LIION", cap: 3000, maxA: 10, ir: 30, w: 46, price: 4 },
+  { id: "ncrga", mfr: "Panasonic", name: "NCR18650GA", form: "18650", chem: "LIION", cap: 3450, maxA: 10, ir: 25, w: 48, price: 5 },
+  { id: "ncrpf", mfr: "Panasonic", name: "NCR18650PF", form: "18650", chem: "LIION", cap: 2900, maxA: 10, ir: 30, w: 47, price: 4 },
+  { id: "molp26a", mfr: "Molicel", name: "INR18650-P26A", form: "18650", chem: "LIION", cap: 2600, maxA: 35, ir: 12, w: 46, price: 6 },
+  { id: "molm35a", mfr: "Molicel", name: "INR18650-M35A", form: "18650", chem: "LIION", cap: 3500, maxA: 10, ir: 25, w: 49, price: 6 },
+  { id: "eve26v", mfr: "EVE", name: "INR18650/26V", form: "18650", chem: "LIION", cap: 2600, maxA: 20, ir: 18, w: 45, price: 2.5 },
+  { id: "eve35v", mfr: "EVE", name: "INR18650/35V", form: "18650", chem: "LIION", cap: 3500, maxA: 10, ir: 28, w: 48, price: 3 },
+  { id: "lishen18", mfr: "Lishen", name: "LR1865SZ", form: "18650", chem: "LIION", cap: 2500, maxA: 8, ir: 30, w: 44, price: 2 },
+  { id: "vap18h10", mfr: "Vapcell", name: "INR18650 H10", form: "18650", chem: "LIION", cap: 2500, maxA: 30, ir: 14, w: 45, price: 4 },
+  // ---- 21700 Li-ion ----
+  { id: "p42a", mfr: "Molicel", name: "INR21700-P42A", form: "21700", chem: "LIION", cap: 4200, maxA: 45, ir: 9, w: 70, price: 8 },
+  { id: "p45b", mfr: "Molicel", name: "INR21700-P45B", form: "21700", chem: "LIION", cap: 4500, maxA: 45, ir: 10, w: 70, price: 9 },
+  { id: "p28a", mfr: "Molicel", name: "INR21700-P28A", form: "21700", chem: "LIION", cap: 2800, maxA: 35, ir: 13, w: 67, price: 7 },
+  { id: "p50b", mfr: "Molicel", name: "INR21700-P50B", form: "21700", chem: "LIION", cap: 5000, maxA: 25, ir: 8, w: 70, price: 10 },
+  { id: "sam40t", mfr: "Samsung", name: "INR21700-40T", form: "21700", chem: "LIION", cap: 4000, maxA: 35, ir: 12, w: 69, price: 7.5 },
+  { id: "sam30t", mfr: "Samsung", name: "INR21700-30T", form: "21700", chem: "LIION", cap: 3000, maxA: 35, ir: 12, w: 67, price: 7 },
+  { id: "sam50e", mfr: "Samsung", name: "INR21700-50E", form: "21700", chem: "LIION", cap: 5000, maxA: 9.8, ir: 22, w: 70, price: 6 },
+  { id: "sam50g", mfr: "Samsung", name: "INR21700-50G", form: "21700", chem: "LIION", cap: 5000, maxA: 10, ir: 20, w: 70, price: 6.5 },
+  { id: "lgm50lt", mfr: "LG", name: "INR21700-M50LT", form: "21700", chem: "LIION", cap: 5000, maxA: 14.5, ir: 20, w: 70, price: 7 },
+  { id: "lgm50", mfr: "LG", name: "INR21700-M50", form: "21700", chem: "LIION", cap: 5000, maxA: 7.3, ir: 24, w: 69, price: 6 },
+  { id: "lgm48", mfr: "LG", name: "INR21700-M48", form: "21700", chem: "LIION", cap: 4800, maxA: 10, ir: 22, w: 69, price: 6 },
+  { id: "eve40p", mfr: "EVE", name: "INR21700-40P", form: "21700", chem: "LIION", cap: 4000, maxA: 30, ir: 14, w: 67, price: 4 },
+  { id: "eve50e", mfr: "EVE", name: "INR21700-50E", form: "21700", chem: "LIION", cap: 5000, maxA: 9.8, ir: 22, w: 69, price: 4.5 },
+  { id: "lishen21", mfr: "Lishen", name: "LR2170SD", form: "21700", chem: "LIION", cap: 4000, maxA: 15, ir: 18, w: 66, price: 3.5 },
+  { id: "lishen21la", mfr: "Lishen", name: "LR2170LA", form: "21700", chem: "LIION", cap: 4000, maxA: 35, ir: 12, w: 65, price: 4 },
+  { id: "lishen21sf", mfr: "Lishen", name: "LR2170SF", form: "21700", chem: "LIION", cap: 4500, maxA: 13, ir: 18, w: 68, price: 4.5 },
+  { id: "ncr21t", mfr: "Panasonic", name: "NCR21700T", form: "21700", chem: "LIION", cap: 4800, maxA: 9.8, ir: 22, w: 70, price: 6 },
+  { id: "eve40pl", mfr: "EVE", name: "INR21700-40PL", form: "21700", chem: "LIION", cap: 4000, maxA: 70, ir: 4, w: 67, price: 5 },
+  { id: "bak45d", mfr: "BAK", name: "N21700-45D", form: "21700", chem: "LIION", cap: 4500, maxA: 60, ir: 5, w: 69, price: 5.5 },
+  { id: "bak50", mfr: "BAK", name: "N21700CG50", form: "21700", chem: "LIION", cap: 5000, maxA: 15, ir: 20, w: 68, price: 4.5 },
+  // ---- 26650 ----
+  { id: "k26", mfr: "Liitokala", name: "26650 5000", form: "26650", chem: "LIION", cap: 5000, maxA: 10, ir: 25, w: 90, price: 5 },
+  { id: "sonyftc1", mfr: "Murata", name: "US26650FTC1 LFP", form: "26650", chem: "LFP", cap: 3000, maxA: 30, ir: 8, w: 85, price: 8 },
+  { id: "a123anr", mfr: "A123", name: "ANR26650 LFP", form: "26650", chem: "LFP", cap: 2500, maxA: 50, ir: 6, w: 76, price: 9 },
+  { id: "eve26lfp", mfr: "EVE", name: "LF26650 LFP", form: "26650", chem: "LFP", cap: 3300, maxA: 10, ir: 18, w: 88, price: 5 },
+  { id: "k26lfp", mfr: "Liitokala", name: "26650 LFP", form: "26650", chem: "LFP", cap: 3400, maxA: 10, ir: 16, w: 88, price: 5 },
+  // ---- 32650 / 32700 LFP ----
+  { id: "eve32lfp", mfr: "EVE", name: "32700 LFP", form: "32700", chem: "LFP", cap: 6000, maxA: 18, ir: 12, w: 140, price: 7 },
+  { id: "k32lfp", mfr: "Liitokala", name: "32700 LFP", form: "32700", chem: "LFP", cap: 6000, maxA: 15, ir: 14, w: 140, price: 6.5 },
+  { id: "a32lfp", mfr: "Generic", name: "32650 LFP", form: "32650", chem: "LFP", cap: 6000, maxA: 15, ir: 14, w: 145, price: 6 },
+  { id: "head32", mfr: "Headway", name: "32650 LFP", form: "32650", chem: "LFP", cap: 5000, maxA: 30, ir: 10, w: 140, price: 8 },
+  // ---- LiPo (cylindrical equivalents — uncommon, generic) ----
+  { id: "lipo18", mfr: "Generic", name: "18650 LiPo", form: "18650", chem: "LIPO", cap: 2200, maxA: 10, ir: 25, w: 44, price: 3 },
+  { id: "lipo21", mfr: "Generic", name: "21700 LiPo", form: "21700", chem: "LIPO", cap: 3500, maxA: 15, ir: 18, w: 65, price: 4 }
+];
+function resolveCell(l) { const dim = FORM_DIM[l.form] || { d: 18.4, h: 65 }, ch = CHEM[l.chem] || CHEM.LIION; return { id: l.id, mfr: l.mfr, name: `${l.mfr} ${l.name}`, form: l.form, chem: l.chem, cap: l.cap, maxA: l.maxA, ir: l.ir, weight: l.w, price: l.price || 0, d: dim.d, h: dim.h, nomV: ch.nomV, maxV: ch.maxV, minV: ch.minV, official: true }; }
+const STRIP_DENSITY = { nickel: 5, nps: 2.5, copper: 15 }, STRIP_LABEL = { nickel: "pure nickel", nps: "nickel-plated steel", copper: "copper" }, STRIP_COLOR = { nickel: "#c7ccd1", nps: "#8a9099", copper: "#c8763a" };
+const AWG_AMP = { 6: 55, 8: 40, 10: 30, 12: 20, 14: 15, 16: 10, 18: 7, 20: 5, 22: 3, 24: 2.1, 26: 1.3, 28: 0.9, 30: 0.5 };
+function awgAmp(g) { if (AWG_AMP[g] != null) return AWG_AMP[g]; const ks = Object.keys(AWG_AMP).map(Number); let best = ks[0]; ks.forEach(k => { if (Math.abs(k - g) < Math.abs(best - g)) best = k; }); return AWG_AMP[best]; }
+
+const builder = { cells: new Map(), wires: [], manualConns: [], manualMode: false, filter: { mfr: "all", form: "all", chem: "all" }, activeGroup: 1, maxGroup: 1, tool: "place", layout: "grid", gridCols: 14, gridRows: 10, spacing: 2, cell: null, strip: { material: "nickel", width: 8, thickness: 0.15 }, wireGauge: 14, layer: "both", load: 0, measured: false, view: { zoom: 1, panX: 0, panY: 0 }, _baseVb: null, _map: null, _painting: false, _lastKey: null, _connectFrom: null };
+
+/* ===== LP render ===== */
+function loadPreset(k) { const p = PRESETS[k]; if (!p) return; Object.assign(state, { title: p.title, statement: p.statement, var1: p.var1, var2: p.var2, sense: p.sense, objUnit: p.objUnit, c1: p.c1, c2: p.c2, constraints: p.constraints.map(c => ({ ...c })) }); renderAll(); }
+function clearSolution() { $("solutionDisplay").innerHTML = `<div class="muted-note" style="text-align:center;padding:18px;">Build a model and click <strong>Solve &amp; Visualize</strong>.</div>`; $("graph").innerHTML = ""; $("graphLegend").innerHTML = ""; $("stepsList").innerHTML = ""; $("lpWide").classList.remove("show"); state.lastResult = null; }
+function renderAll() { $("problemTitle").value = state.title; $("problemStatement").value = state.statement; $("varName1").value = state.var1; $("varName2").value = state.var2; $("objC1").value = state.c1; $("objC2").value = state.c2; $("objUnit").value = state.objUnit; document.querySelectorAll("#objSense button").forEach(b => b.classList.toggle("active", b.dataset.sense === state.sense)); renderConstraintsTable(); renderObjEqPreview(); renderModel(); renderMatrix(); }
+function renderObjEqPreview() { const v1 = state.var1 || "x₁", v2 = state.var2 || "x₂", vb = state.sense === "max" ? "Maximize" : "Minimize"; $("objEqPreview").textContent = `${vb}  Z = ${fmt(state.c1)}·${v1} + ${fmt(state.c2)}·${v2}${state.objUnit ? `   [${state.objUnit}]` : ""}`; }
+function renderConstraintsTable() { const tb = $("constraintsBody"); tb.innerHTML = ""; state.constraints.forEach((c, i) => { const tr = document.createElement("tr"); tr.innerHTML = `<td class="coef"><input type="text" data-field="name" value="${escapeAttr(c.name || "C" + (i + 1))}" /></td><td class="coef"><input type="number" step="any" data-field="a1" value="${c.a1}" /></td><td class="var">·<span class="var-sub">x₁</span> +</td><td class="coef"><input type="number" step="any" data-field="a2" value="${c.a2}" /></td><td class="op"><select data-field="op"><option value="<=" ${c.op === "<=" ? "selected" : ""}>≤</option><option value="=" ${c.op === "=" ? "selected" : ""}>=</option><option value=">=" ${c.op === ">=" ? "selected" : ""}>≥</option></select></td><td class="rhs"><input type="number" step="any" data-field="b" value="${c.b}" /></td><td class="action"><button class="del-btn" data-action="remove" title="Remove constraint">✕</button></td>`; tr.dataset.idx = i; tb.appendChild(tr); }); }
+function renderModel() { const v1 = escapeHtml(state.var1) || "x₁", v2 = escapeHtml(state.var2) || "x₂", vb = state.sense === "max" ? "Maximize" : "Minimize", L = []; L.push(`<div class="equation"><strong>${vb}</strong>   Z = ${fmt(state.c1)}·${v1} + ${fmt(state.c2)}·${v2}${state.objUnit ? `   <span class="muted-note">[${escapeHtml(state.objUnit)}]</span>` : ""}</div>`); if (state.constraints.length) L.push(`<div class="muted-note" style="margin:10px 2px 4px;">subject to:</div>`); state.constraints.forEach(c => { const op = c.op === "<=" ? "≤" : c.op === ">=" ? "≥" : "="; L.push(`<div class="equation">${escapeHtml(c.name)}:   ${fmt(c.a1)}·${v1} + ${fmt(c.a2)}·${v2} ${op} ${fmt(c.b)}</div>`); }); L.push(`<div class="equation">non-negativity:   ${v1}, ${v2} ≥ 0</div>`); $("modelDisplay").innerHTML = L.join(""); }
+function matrixHtml(rows, cols) { let cells = ""; rows.forEach(r => r.forEach(v => cells += `<div class="cell">${v}</div>`)); return `<div class="matrix"><span class="bracket l"></span><div class="matrix-cells" style="grid-template-columns: repeat(${cols}, auto);">${cells}</div><span class="bracket r"></span></div>`; }
+function renderMatrix() { const cs = state.constraints, v1 = escapeHtml(state.var1) || "x₁", v2 = escapeHtml(state.var2) || "x₂"; let t = `<table class="data"><thead><tr><th>Constraint</th><th>x₁ coef</th><th>x₂ coef</th><th>Rel.</th><th>RHS</th></tr></thead><tbody>`; if (!cs.length) t += `<tr><td colspan="5" style="text-align:center;color:var(--muted);">No constraints yet</td></tr>`; cs.forEach(c => { const op = c.op === "<=" ? "≤" : c.op === ">=" ? "≥" : "="; t += `<tr><td>${escapeHtml(c.name)}</td><td class="num">${fmt(c.a1)}</td><td class="num">${fmt(c.a2)}</td><td class="num">${op}</td><td class="num">${fmt(c.b)}</td></tr>`; }); t += `</tbody></table>`; const f = `<h3 class="sub">Formal matrix form</h3><div class="mtx-row"><div><span class="mtx-label">c =</span>${matrixHtml([[fmt(state.c1), fmt(state.c2)]], 2)}</div></div>` + (cs.length ? `<div class="mtx-row"><div><span class="mtx-label">A =</span>${matrixHtml(cs.map(c => [fmt(c.a1), fmt(c.a2)]), 2)}</div><div><span class="mtx-label">rel</span>${matrixHtml(cs.map(c => [c.op === "<=" ? "≤" : c.op === ">=" ? "≥" : "="]), 1)}</div><div><span class="mtx-label">b =</span>${matrixHtml(cs.map(c => [fmt(c.b)]), 1)}</div></div>` : ""); $("matrixDisplay").innerHTML = t + f; }
+
+const EPS = 1e-7;
+function buildFullConstraints() { const cs = state.constraints.map((c, i) => ({ a1: +c.a1, a2: +c.a2, op: c.op, b: +c.b, name: c.name || `C${i + 1}`, isNonNeg: false })); cs.push({ a1: 1, a2: 0, op: ">=", b: 0, name: `${state.var1 || "x₁"} ≥ 0`, isNonNeg: true }); cs.push({ a1: 0, a2: 1, op: ">=", b: 0, name: `${state.var2 || "x₂"} ≥ 0`, isNonNeg: true }); return cs; }
+function intersect(a, b) { const det = a.a1 * b.a2 - b.a1 * a.a2; if (Math.abs(det) < 1e-12) return null; return { x: (a.b * b.a2 - b.b * a.a2) / det, y: (a.a1 * b.b - b.a1 * a.b) / det }; }
+function satisfies(c, x, y) { const l = c.a1 * x + c.a2 * y; if (c.op === "<=") return l <= c.b + EPS; if (c.op === ">=") return l >= c.b - EPS; return Math.abs(l - c.b) <= EPS; }
+function isBinding(c, x, y) { return Math.abs(c.a1 * x + c.a2 * y - c.b) <= 1e-5; }
+function eqPt(p, q) { return Math.abs(p.x - q.x) < 1e-6 && Math.abs(p.y - q.y) < 1e-6; }
+function solveLP() { const cs = buildFullConstraints(), steps = [], prs = []; for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) { const p = intersect(cs[i], cs[j]); const pr = { ci: cs[i], cj: cs[j], pt: p }; if (!p || !isFinite(p.x) || !isFinite(p.y)) pr.pt = null; prs.push(pr); } const vs = []; for (const pr of prs) { if (!pr.pt) continue; const f = cs.every(c => satisfies(c, pr.pt.x, pr.pt.y)); pr.feasible = f; if (!f) continue; if (!vs.find(v => eqPt(v.pt, pr.pt))) vs.push({ pt: pr.pt }); } vs.forEach(v => v.z = state.c1 * v.pt.x + state.c2 * v.pt.y); let status = "optimal", opt = null; if (!vs.length) status = "infeasible"; else { const s = vs.slice().sort((a, b) => state.sense === "max" ? b.z - a.z : a.z - b.z); opt = s[0]; const cn = Math.hypot(state.c1, state.c2), d = state.sense === "max" ? 1 : -1; if (cn > 1e-12) { const px = opt.pt.x + d * 1e9 * state.c1 / cn, py = opt.pt.y + d * 1e9 * state.c2 / cn; if (cs.every(c => satisfies(c, px, py))) status = "unbounded"; } } for (const pr of prs) { if (!pr.pt) continue; const pt = `(${fmt(pr.pt.x)}, ${fmt(pr.pt.y)})`; if (!pr.feasible) steps.push({ cls: "infeasible", z: null, text: `${pr.ci.name} ∩ ${pr.cj.name} = ${pt} — infeasible.` }); else { const z = state.c1 * pr.pt.x + state.c2 * pr.pt.y, o = opt && eqPt(pr.pt, opt.pt); steps.push({ cls: o ? "optimal" : "feasible", z, text: `${pr.ci.name} ∩ ${pr.cj.name} = ${pt} → Z = ${fmt(z)} ${o ? "  ← optimal" : ""}` }); } } let binding = []; if (opt) binding = cs.filter(c => isBinding(c, opt.pt.x, opt.pt.y)); return { status, vertices: vs, optimal: opt, binding, steps, cs }; }
+function renderResult(res) { const v1 = escapeHtml(state.var1) || "x₁", v2 = escapeHtml(state.var2) || "x₂", out = $("solutionDisplay"); $("lpWide").classList.add("show"); if (res.status === "infeasible") { out.innerHTML = `<div class="result-headline" style="background:rgba(251,113,133,0.12)"><span class="z-value" style="color:var(--red)">Infeasible</span><span class="z-label">No point satisfies all constraints.</span></div>`; renderSteps(res.steps); drawGraph(res); renderVertexTable(res); return; } if (res.status === "unbounded") { out.innerHTML = `<div class="result-headline" style="background:rgba(167,139,250,0.12)"><span class="z-value" style="color:var(--violet)">Unbounded</span></div>`; renderSteps(res.steps); drawGraph(res); renderVertexTable(res); return; } const o = res.optimal, sw = state.sense === "max" ? "max" : "min", u = state.objUnit ? ` ${escapeHtml(state.objUnit)}` : "", bd = res.binding.filter(x => !x.isNonNeg); let rec = `Set <em>${v1} = ${fmt(o.pt.x)}</em> and <em>${v2} = ${fmt(o.pt.y)}</em> for the ${state.sense === "max" ? "maximum" : "minimum"} <em>Z* = ${escapeHtml(withUnit(fmt(o.z), state.objUnit))}</em>.`; if (bd.length) rec += ` Limiting: ${bd.map(x => `<em>${escapeHtml(x.name)}</em>`).join(", ")}.`; let h = `<div class="result-headline"><span class="z-label">Optimal Z* (${sw}) =</span>${curParts(state.objUnit).sym ? `<span class="z-value" style="color:var(--primary-2)">${curParts(state.objUnit).sym}</span>` : ""}<span class="z-value">${fmt(o.z)}</span><span class="z-label">${escapeHtml(curParts(state.objUnit).rest)}</span></div><div class="kv"><div class="k">${v1} =</div><div class="v"><strong>${fmt(o.pt.x)}</strong></div><div class="k">${v2} =</div><div class="v"><strong>${fmt(o.pt.y)}</strong></div></div>`; h += `<h3 class="sub">Resource utilization</h3><table class="data"><thead><tr><th>Constraint</th><th>Used</th><th>Rel.</th><th>Limit</th><th>Slack/Surplus</th><th>Status</th></tr></thead><tbody>`; res.cs.filter(c => !c.isNonNeg).forEach(c => { const us = c.a1 * o.pt.x + c.a2 * o.pt.y, op = c.op === "<=" ? "≤" : c.op === ">=" ? "≥" : "=", b = isBinding(c, o.pt.x, o.pt.y), sl = c.op === "<=" ? fmt(c.b - us) : c.op === ">=" ? fmt(us - c.b) : "0"; h += `<tr><td>${escapeHtml(c.name)}</td><td class="num">${fmt(us)}</td><td class="num">${op}</td><td class="num">${fmt(c.b)}</td><td class="num">${sl}</td><td>${b ? '<span class="pill binding">binding</span>' : '<span class="pill slack">slack</span>'}</td></tr>`; }); h += `</tbody></table><h3 class="sub">Feasible vertices</h3><table class="data"><thead><tr><th>#</th><th>${v1}</th><th>${v2}</th><th>Z</th><th></th></tr></thead><tbody>`; res.vertices.slice().sort((a, b) => state.sense === "max" ? b.z - a.z : a.z - b.z).forEach((v, i) => { h += `<tr><td>${i + 1}</td><td class="num">${fmt(v.pt.x)}</td><td class="num">${fmt(v.pt.y)}</td><td class="num">${fmt(v.z)}</td><td>${v === o ? '<span class="pill optimal">optimal</span>' : ''}</td></tr>`; }); h += `</tbody></table>`; out.innerHTML = h; renderSteps(res.steps); drawGraph(res); renderVertexTable(res); }
+function renderSteps(steps) { const ol = $("stepsList"); ol.innerHTML = ""; let arr = steps.slice(); const f = state.stepFilter; if (f === "feasible") arr = arr.filter(s => s.cls !== "infeasible"); else if (f === "optimal") arr = arr.filter(s => s.cls === "optimal"); if (state.stepSort === "z") arr.sort((a, b) => (b.z == null ? -Infinity : b.z) - (a.z == null ? -Infinity : a.z)); if (!arr.length) { ol.innerHTML = `<li style="opacity:.6"><span class="mono">No steps match this filter.</span></li>`; return; } arr.forEach(s => { const li = document.createElement("li"); li.className = s.cls; li.innerHTML = `<span class="mono">${escapeHtml(s.text)}</span>`; ol.appendChild(li); }); }
+function lineEndpoints(c, xMax, yMax) { const p = []; if (Math.abs(c.a2) > 1e-12) { const a = c.b / c.a2, b = (c.b - c.a1 * xMax) / c.a2; if (a >= -1e-6 && a <= yMax + 1e-6) p.push({ x: 0, y: a }); if (b >= -1e-6 && b <= yMax + 1e-6) p.push({ x: xMax, y: b }); } if (Math.abs(c.a1) > 1e-12) { const a = c.b / c.a1, b = (c.b - c.a2 * yMax) / c.a1; if (a >= -1e-6 && a <= xMax + 1e-6) p.push({ x: a, y: 0 }); if (b >= -1e-6 && b <= xMax + 1e-6) p.push({ x: b, y: yMax }); } const d = []; for (const q of p) if (!d.find(z => Math.abs(z.x - q.x) < 1e-6 && Math.abs(z.y - q.y) < 1e-6)) d.push(q); return d.length < 2 ? null : { p1: d[0], p2: d[1] }; }
+function drawGraph(res) {
+  resetGraphView();
+  const svg = $("graph"); svg.innerHTML = "";
+  const W = 600, H = 540, M = 52, pW = W - M - 24, pH = H - M - 32;
+  const C = { grid: cssVar("--grid"), axis: cssVar("--faint"), muted: cssVar("--muted"), text: cssVar("--text"), opt: cssVar("--beam"), v: cssVar("--cool") };
+  let xs = [0], ys = [0]; res.cs.forEach(c => { if (Math.abs(c.a1) > 1e-12) xs.push(c.b / c.a1); if (Math.abs(c.a2) > 1e-12) ys.push(c.b / c.a2); }); res.vertices.forEach(v => { xs.push(v.pt.x); ys.push(v.pt.y); });
+  const xMax = niceCeil(Math.max(1, ...xs.filter(v => isFinite(v) && Math.abs(v) < 1e6)) * 1.15), yMax = niceCeil(Math.max(1, ...ys.filter(v => isFinite(v) && Math.abs(v) < 1e6)) * 1.15);
+  const sx = x => M + x / xMax * pW, sy = y => (H - 32) - y / yMax * pH, gx = niceStep(xMax, 10), gy = niceStep(yMax, 10);
+  for (let x = 0; x <= xMax + 1e-9; x += gx) addLine(svg, sx(x), sy(0), sx(x), sy(yMax), { stroke: C.grid });
+  for (let y = 0; y <= yMax + 1e-9; y += gy) addLine(svg, sx(0), sy(y), sx(xMax), sy(y), { stroke: C.grid });
+  if (res.vertices.length >= 3) { const cx = res.vertices.reduce((s, v) => s + v.pt.x, 0) / res.vertices.length, cy = res.vertices.reduce((s, v) => s + v.pt.y, 0) / res.vertices.length; const pts = res.vertices.slice().sort((a, b) => Math.atan2(a.pt.y - cy, a.pt.x - cx) - Math.atan2(b.pt.y - cy, b.pt.x - cx)).map(v => `${sx(v.pt.x)},${sy(v.pt.y)}`).join(" "); svg.appendChild(svgEl("polygon", { points: pts, fill: C.v, "fill-opacity": "0.14", stroke: C.v, "stroke-opacity": "0.5", "stroke-width": "1.5" })); } else if (res.vertices.length === 2) addLine(svg, sx(res.vertices[0].pt.x), sy(res.vertices[0].pt.y), sx(res.vertices[1].pt.x), sy(res.vertices[1].pt.y), { stroke: C.v, "stroke-width": 2 });
+  const pal = ["#5b8cff", "#a78bfa", "#34d399", "#f472b6", "#f7b955", "#38bdf8", "#fb7185"];
+  res.cs.forEach((c, i) => { if (c.isNonNeg) return; const ln = lineEndpoints(c, xMax, yMax); if (!ln) return; const col = pal[i % pal.length]; addLine(svg, sx(ln.p1.x), sy(ln.p1.y), sx(ln.p2.x), sy(ln.p2.y), { stroke: col, "stroke-width": 2, "stroke-opacity": 0.9 }); const lx2 = sx(ln.p2.x), ly2 = sy(ln.p2.y); const nx = lx2 + 5 > W - 55 ? lx2 - 5 : lx2 + 5, ny = ly2 < 18 ? ly2 + 14 : ly2 - 5; const ta = nx < lx2 ? "end" : "start"; addText(svg, nx, ny, c.name, { fill: col, "font-size": "10.5px", "font-weight": "700", "text-anchor": ta }); });
+  res.vertices.forEach(v => {
+    const o = res.optimal && eqPt(v.pt, res.optimal.pt), vcx = sx(v.pt.x), vcy = sy(v.pt.y);
+    if (o) svg.appendChild(svgEl("circle", { cx: vcx, cy: vcy, r: 18, fill: C.opt, "fill-opacity": "0.18" }));
+    const circ = svgEl("circle", { cx: vcx, cy: vcy, r: o ? 8 : 5, fill: o ? C.opt : C.v });
+    if (o) { circ.setAttribute("stroke", "#fff"); circ.setAttribute("stroke-width", "2"); }
+    svg.appendChild(circ);
+    const label = `(${fmt(v.pt.x)}, ${fmt(v.pt.y)})${o ? " ★" : ""}`;
+    const charW = label.length * 6.2;
+    const lx = vcx + 10 + charW > W - 4 ? vcx - 10 : vcx + 10;
+    const ly = vcy < 18 ? vcy + 18 : vcy - 8;
+    const ta = lx < vcx ? "end" : "start";
+    const bg = svgEl("rect", { x: lx - (ta === "end" ? charW : 0) - 2, y: ly - 12, width: charW + 4, height: 16, rx: 3, fill: cssVar("--field-bg"), opacity: 0.85 });
+    svg.appendChild(bg);
+    addText(svg, lx, ly, label, { fill: o ? C.opt : C.text, "font-size": "11px", "font-weight": o ? "700" : "500", "text-anchor": ta });
+  });
+  addLine(svg, sx(0), sy(0), sx(xMax), sy(0), { stroke: C.axis, "stroke-width": 1.5 });
+  addLine(svg, sx(0), sy(0), sx(0), sy(yMax), { stroke: C.axis, "stroke-width": 1.5 });
+  for (let x = 0; x <= xMax + 1e-9; x += gx) addText(svg, sx(x), sy(0) + 17, fmt(x), { fill: C.muted, "font-size": "10px", "text-anchor": "middle" });
+  for (let y = 0; y <= yMax + 1e-9; y += gy) addText(svg, sx(0) - 8, sy(y) + 4, fmt(y), { fill: C.muted, "font-size": "10px", "text-anchor": "end" });
+  addText(svg, sx(xMax) + 10, sy(0) + 4, state.var1 || "x₁", { fill: C.text, "font-size": "12px", "font-weight": "700" });
+  addText(svg, sx(0), sy(yMax) - 12, state.var2 || "x₂", { fill: C.text, "font-size": "12px", "font-weight": "700", "text-anchor": "middle" });
+  if (res.optimal) { const o = res.optimal.pt, cn = Math.hypot(state.c1, state.c2); if (cn > 1e-12) { const dx = -state.c2 / cn, dy = state.c1 / cn, t = Math.max(xMax, yMax); addLine(svg, sx(o.x - dx * t), sy(o.y - dy * t), sx(o.x + dx * t), sy(o.y + dy * t), { stroke: C.opt, "stroke-width": 1.5, "stroke-dasharray": "4 4", "stroke-opacity": 0.6 }); } }
+  const leg = $("graphLegend"); leg.innerHTML = ""; res.cs.forEach((c, i) => { if (c.isNonNeg) return; const col = pal[i % pal.length]; const e = document.createElement("span"); e.className = "legend-item"; e.innerHTML = `<span class="legend-swatch" style="background:${col}"></span>${escapeHtml(c.name)}`; leg.appendChild(e); });
+  applyGraphView();
+}
+
+/* ===== graph zoom ===== */
+const graphView = { zoom: 1, panX: 0, panY: 0 };
+function resetGraphView() { graphView.zoom = 1; graphView.panX = 0; graphView.panY = 0; }
+function applyGraphView() { const svg = $("graph"); if (!svg) return; const W = 600, H = 540, vw = W / graphView.zoom, vh = H / graphView.zoom; graphView.panX = Math.max(0, Math.min(W - vw, graphView.panX)); graphView.panY = Math.max(0, Math.min(H - vh, graphView.panY)); svg.setAttribute("viewBox", `${graphView.panX} ${graphView.panY} ${vw} ${vh}`); }
+function renderVertexTable(res) {
+  const wrap = $("graphVertexTable"); if (!wrap) return;
+  if (!res || !res.vertices || !res.vertices.length) { wrap.innerHTML = ""; return; }
+  const v1 = escapeHtml(state.var1) || "x₁", v2 = escapeHtml(state.var2) || "x₂";
+  const sorted = res.vertices.slice().sort((a, b) => state.sense === "max" ? b.z - a.z : a.z - b.z);
+  let t = `<h3 class="sub">Vertices (click header to sort)</h3><table class="data" id="vtxTable"><thead><tr><th>#</th><th data-col="x">${v1}</th><th data-col="y">${v2}</th><th data-col="z">Z</th><th>Status</th></tr></thead><tbody>`;
+  sorted.forEach((v, i) => { const isOpt = res.optimal && eqPt(v.pt, res.optimal.pt); t += `<tr><td>${i+1}</td><td class="num">${fmt(v.pt.x)}</td><td class="num">${fmt(v.pt.y)}</td><td class="num">${fmt(v.z)}</td><td>${isOpt ? '<span class="pill optimal">optimal</span>' : '<span class="pill slack">feasible</span>'}</td></tr>`; });
+  t += `</tbody></table>`;
+  wrap.innerHTML = t;
+  let vtxSort = "z", vtxDir = state.sense === "max" ? -1 : 1;
+  wrap.querySelectorAll("#vtxTable th[data-col]").forEach(th => th.addEventListener("click", () => {
+    const col = th.dataset.col; if (vtxSort === col) vtxDir = -vtxDir; else { vtxSort = col; vtxDir = col === "z" ? (state.sense === "max" ? -1 : 1) : 1; }
+    const rows = Array.from(wrap.querySelectorAll("#vtxTable tbody tr"));
+    const col2i = { x: 1, y: 2, z: 3 };
+    rows.sort((a, b) => { const av = parseFloat(a.cells[col2i[vtxSort]].textContent) || 0, bv = parseFloat(b.cells[col2i[vtxSort]].textContent) || 0; return (av - bv) * vtxDir; });
+    const tb = wrap.querySelector("#vtxTable tbody"); rows.forEach(r => tb.appendChild(r));
+  }));
+}
+
+/* ===== BATTERY model ===== */
+function groupColor(g) { const idx = (g - 1) % 12; const hue = Math.round(idx * (320 / 12)) + 5; return `hsl(${hue}, 62%, 58%)`; }
+function computePack() {
+  const cell = builder.cell; if (!cell) return null;
+  const gm = {}; builder.cells.forEach(v => { const cap = v.cap != null ? v.cap : cell.cap, ir = v.ir != null ? v.ir : cell.ir, ma = v.maxA != null ? v.maxA : cell.maxA; if (!gm[v.g]) gm[v.g] = { cap: 0, irRecip: 0, maxA: 0, count: 0, caps: [], irs: [] }; const G = gm[v.g]; G.cap += cap; G.irRecip += ir > 0 ? 1 / ir : 0; G.maxA += ma; G.count++; G.caps.push(cap); G.irs.push(ir); });
+  const gids = Object.keys(gm).map(Number).sort((a, b) => a - b); if (!gids.length) return null;
+  const S = gids.length, counts = gids.map(g => gm[g].count), Pmin = Math.min(...counts), Pmax = Math.max(...counts), total = builder.cells.size;
+  const nomV = S * cell.nomV, maxV = S * cell.maxV, minV = S * cell.minV;
+  const R = gids.reduce((s, g) => s + (gm[g].irRecip > 0 ? (1 / gm[g].irRecip) / 1000 : 0), 0);
+  const capAh = Math.min(...gids.map(g => gm[g].cap)) / 1000, maxA = Math.min(...gids.map(g => gm[g].maxA));
+  return { S, gids, gm, counts, Pmin, Pmax, total, nomV, maxV, minV, R, capAh, maxA, wh: nomV * capAh, weight: total * cell.weight, cost: total * (cell.price || 0), balanced: Pmin === Pmax, contiguous: gids.every((g, i) => g === i + 1), cell };
+}
+function loadMetrics(b, I) { const Vsag = I * b.R, Vterm = Math.max(0, b.nomV - Vsag); return { I, Vsag, Vterm, Pdel: Vterm * I, Ploss: I * I * b.R, eff: b.nomV > 0 ? Vterm / b.nomV * 100 : 0, runtimeH: I > 0 ? b.capAh / I : Infinity, cellI: b.Pmin > 0 ? I / b.Pmin : 0 }; }
+function stripAmpacity() { return (STRIP_DENSITY[builder.strip.material] || 5) * builder.strip.width * builder.strip.thickness; }
+function renderMetrics(b, l) { const s = $("batteryStats"); if (!b) { $("packConfig").textContent = ""; s.innerHTML = ""; return; } $("packConfig").textContent = b.balanced ? `${b.S}S${b.Pmin}P` : `${b.S}S · P ${b.Pmin}–${b.Pmax}`; const rt = !isFinite(l.runtimeH) ? "—" : l.runtimeH >= 1 ? fmt(l.runtimeH, 2) + " h" : fmt(l.runtimeH * 60, 0) + " min"; const T = [["Configuration", b.balanced ? `${b.S}S${b.Pmin}P` : `${b.S}S irreg.`, "", "primary"], ["Total cells", b.total, "", "primary"], ["Nominal V", fmt(b.nomV, 2), "V", "cyan"], ["Pack resistance", fmt(b.R * 1000, 1), "mΩ", "violet"], ["Capacity", fmt(b.capAh, 2), "Ah", "green"], ["Energy", fmt(b.wh, 1), "Wh", "green"], ["Max current", fmt(b.maxA, 0), "A", "amber"], ["Weight", b.weight >= 1000 ? fmt(b.weight / 1000, 2) : fmt(b.weight, 0), b.weight >= 1000 ? "kg" : "g", "primary"], ["Load", fmt(l.I, 1), "A", "pink"], ["Terminal V", fmt(l.Vterm, 2), "V", "cyan"], ["Efficiency", fmt(l.eff, 1), "%", "green"], ["Runtime", rt, "", "cyan"]]; s.innerHTML = T.map(([lab, val, u, a]) => `<div class="metric"><div class="m-lab"><span class="m-dot" style="background:var(--${a})"></span>${lab}</div><div class="m-val">${val}${u ? ` <small>${u}</small>` : ""}</div></div>`).join(""); }
+function gidIndex(b, g) { return b.gids.indexOf(g); }
+function renderWarnings(b, l) {
+  const list = $("warnList"), W = [];
+  if (!b) { list.innerHTML = `<div class="warn ok"><span class="wico">ℹ️</span>Place cells to run safety checks.</div>`; return; }
+  // --- group completeness / balance ---
+  if (!b.balanced) {
+    const cStr = b.counts.map((c,i) => `Group ${b.gids[i]}: ${c}`).join(", ");
+    W.push(["danger", `Incomplete series configuration — groups have mismatched cell counts (${cStr}). Add or remove cells until every series group has the same count, or the pack is unbalanced and weakest-group capacity applies.`]);
+  }
+  if (!b.contiguous) W.push(["warn", `Series groups aren't numbered 1…${b.S} contiguously — there are gaps. Reassign groups to fill the sequence.`]);
+  // --- cells per group too low ---
+  if (b.Pmin === 1 && b.S > 1) W.push(["warn", `Each group has only 1 cell (1P). If this is intentional, fine — but there is no parallel redundancy.`]);
+  // --- current ---
+  const cMax = b.cell.maxA;
+  if (l.cellI > cMax) W.push(["danger", `At ${fmt(l.I, 1)} A each cell carries ${fmt(l.cellI, 1)} A — over the ${fmt(cMax, 0)} A rating. Add parallel cells or lower load.`]);
+  else if (l.cellI > 0.8 * cMax) W.push(["warn", `Per-cell current ${fmt(l.cellI, 1)} A near the ${fmt(cMax, 0)} A rating.`]);
+  const amp = stripAmpacity(), perWeld = l.cellI;
+  if (perWeld > amp) W.push(["danger", `Each series weld carries ${fmt(perWeld, 1)} A (one per cell) but a ${builder.strip.width}×${builder.strip.thickness} mm ${STRIP_LABEL[builder.strip.material]} strip ≈ ${fmt(amp, 0)} A. Use thicker/wider strip, copper, or parallel strips.`]);
+  else if (perWeld > 0.8 * amp) W.push(["warn", `Per-weld current ${fmt(perWeld, 1)} A near the ≈${fmt(amp, 0)} A strip limit.`]);
+  // --- measured-cell spread ---
+  if (builder.measured) {
+    const caps = [], irs = [];
+    builder.cells.forEach(v => { if (v.cap != null) caps.push(v.cap); if (v.ir != null) irs.push(v.ir); });
+    if (caps.length) { const med = caps.slice().sort((a,b) => a-b)[Math.floor(caps.length/2)], lo = Math.min(...caps), hi = Math.max(...caps); if (hi > med * 1.15 || lo < med * 0.85) W.push(["warn", `Capacity spread ${fmt(lo,0)}–${fmt(hi,0)} mAh (median ${fmt(med,0)}) — >15% mismatch; group balance suffers.`]); }
+    if (irs.length) { const med = irs.slice().sort((a,b)=>a-b)[Math.floor(irs.length/2)], hi = Math.max(...irs); if (hi > 40) W.push(["danger", `A cell IR of ${fmt(hi,1)} mΩ is high — likely aged/weak; it will run hot and sag. Retire or isolate it.`]); else if (hi > med * 1.5) W.push(["warn", `IR spread is wide (max ${fmt(hi,1)} mΩ vs median ${fmt(med,1)}) — match cells more closely.`]); }
+  }
+  // --- jumper wires ---
+  builder.wires.forEach(w => {
+    const ca = builder.cells.get(w.a), cb = builder.cells.get(w.b); if (!ca || !cb) { W.push(["danger", `Jumper wire references a missing cell — delete the stale wire.`]); return; }
+    const gi = gidIndex(b, ca.g), gj = gidIndex(b, cb.g);
+    if (ca.g === cb.g) W.push(["warn", `Jumper inside group ${ca.g} — usually redundant with the parallel bus.`]);
+    else if (Math.abs(gi - gj) > 1) W.push(["danger", `Jumper bridges non-adjacent groups ${ca.g}↔${cb.g} — this short-circuits cells in between. Remove or reroute.`]);
+    const wa = awgAmp(w.gauge); if (b.maxA > wa) W.push(["warn", `${w.gauge} AWG jumper ≈ ${fmt(wa,0)} A but pack can pull ${fmt(b.maxA,0)} A — use thicker wire.`]);
+  });
+  // --- manual conns ---
+  if (builder.manualMode) {
+    builder.manualConns.forEach(conn => {
+      const ca = builder.cells.get(conn.a), cb = builder.cells.get(conn.b); if (!ca || !cb) { W.push(["danger", `Manual connection references a missing cell — clear connections and re-draw.`]); return; }
+      const gi = gidIndex(b, ca.g), gj = gidIndex(b, cb.g);
+      if (ca.g === cb.g && conn.type !== "parallel") W.push(["warn", `Manual connection between cells of the same group should be parallel, not series.`]);
+      if (ca.g !== cb.g && Math.abs(gi - gj) > 1) W.push(["danger", `Manual series connection skips groups (${ca.g}↔${cb.g}) — this shorts cells in between.`]);
+    });
+    const connectedKeys = new Set(builder.manualConns.flatMap(c => [c.a, c.b]));
+    const isolated = []; builder.cells.forEach((_, k) => { if (!connectedKeys.has(k)) isolated.push(k); });
+    if (isolated.length && builder.cells.size > 1) W.push(["warn", `${isolated.length} cell(s) have no manual connections drawn yet. In manual mode every cell must be connected.`]);
+  }
+  if (!W.length) W.push(["ok", `No conflicts at ${fmt(l.I, 1)} A. Strip ≈ ${fmt(amp, 0)} A, per-cell ${fmt(l.cellI, 1)}/${fmt(cMax, 0)} A.`]);
+  list.innerHTML = W.map(([lv, tx]) => `<div class="warn ${lv}"><span class="wico">${lv==="danger"?"⛔":lv==="warn"?"⚠️":"✅"}</span><span>${tx}</span></div>`).join("");
+}
+
+/* ===== BATTERY canvas ===== */
+function applyView() { const v = builder.view, base = builder._baseVb, svg = $("builderSvg"); if (!base) return; const vw = base.w / v.zoom, vh = base.h / v.zoom; v.panX = Math.max(0, Math.min(v.panX, base.w - vw)); v.panY = Math.max(0, Math.min(v.panY, base.h - vh)); svg.setAttribute("viewBox", `${v.panX} ${v.panY} ${vw} ${vh}`); }
+function drawBuilder() {
+  const svg = $("builderSvg"); svg.innerHTML = "";
+  const C = { muted: cssVar("--muted"), slot: cssVar("--slot"), dim: cssVar("--green"), term: cssVar("--cool"), termP: cssVar("--amber") };
+  const cell = builder.cell, d = cell.d, sp = builder.spacing, stg = builder.layout === "stagger", rows = builder.gridRows, cols = builder.gridCols, wall = 6;
+  const pX = d + sp, pY = stg ? (d + sp) * 0.866 : d + sp;
+  const gW = (cols - 1) * pX + d + (stg ? pX / 2 : 0) + 2 * wall, gH = (rows - 1) * pY + d + 2 * wall;
+  const vbW = 820, mTop = 30, mSide = 14, scale = (vbW - 2 * mSide) / gW, vbH = mTop + gH * scale + 18;
+  builder._baseVb = { w: vbW, h: vbH }; applyView();
+  const ox = mSide, oy = mTop, rad = d / 2 * scale;
+  const cx = (r, c) => ox + (wall + d / 2 + c * pX + (stg && r % 2 === 1 ? pX / 2 : 0)) * scale, cy = r => oy + (wall + d / 2 + r * pY) * scale;
+  builder._map = { ox, oy, scale, pX, pY, d, wall, stg };
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { if (builder.cells.has(r + "," + c)) continue; svg.appendChild(svgEl("circle", { cx: cx(r, c), cy: cy(r), r: rad * 0.92, fill: "none", stroke: C.slot, "stroke-width": 1 })); }
+  const b = computePack(); const stripPx = Math.max(3, builder.strip.width * scale * 0.9), stripCol = STRIP_COLOR[builder.strip.material];
+  const ctr = (k) => { const [r, c] = k.split(",").map(Number); return { x: cx(r, c), y: cy(r) }; };
+  // 1) cells first (so busbars sit ON TOP of them, like real welded strips)
+  builder.cells.forEach((v, k) => { const p = ctr(k), col = groupColor(v.g); const circ = svgEl("circle", { cx: p.x, cy: p.y, r: rad, fill: col, "fill-opacity": "0.95", stroke: "rgba(0,0,0,0.45)", "stroke-width": 1.4 }); const tt = svgEl("title", {}); tt.textContent = `Group ${v.g}${v.cap != null ? " · " + v.cap + " mAh" : ""}${v.ir != null ? " · " + v.ir + " mΩ" : ""}`; circ.appendChild(tt); svg.appendChild(circ); });
+  // 2) busbars / manual connections on top of cells
+  if (b) {
+    if (!builder.manualMode) {
+      const adj = pX * 1.5 * scale;
+      // parallel busbars within each group
+      b.gids.forEach(g => { const pts = []; builder.cells.forEach((v, k) => { if (v.g === g) pts.push(ctr(k)); }); for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) <= adj) addLine(svg, pts[i].x, pts[i].y, pts[j].x, pts[j].y, { stroke: stripCol, "stroke-width": stripPx, "stroke-opacity": 0.85, "stroke-linecap": "round" }); } });
+      // series welds: every cell links to its nearest in the next group AND vice-versa
+      for (let i = 0; i < b.gids.length - 1; i++) { const ga = b.gids[i], gb = b.gids[i + 1], top = i % 2 === 0; const show = builder.layer === "both" || (builder.layer === "top" && top) || (builder.layer === "bottom" && !top); const A = [], B = []; builder.cells.forEach((v, k) => { if (v.g === ga) A.push(ctr(k)); else if (v.g === gb) B.push(ctr(k)); }); if (show && A.length && B.length) { const seen = {}; const push = (p, q) => { const k1 = Math.round(p.x) + "," + Math.round(p.y), k2 = Math.round(q.x) + "," + Math.round(q.y), key = k1 < k2 ? k1 + "|" + k2 : k2 + "|" + k1; if (seen[key]) return; seen[key] = 1; addLine(svg, p.x, p.y, q.x, q.y, { stroke: stripCol, "stroke-width": stripPx, "stroke-linecap": "round", "stroke-opacity": top ? 1 : 0.5 }); }; A.forEach(p => { let bq = null, bd = Infinity; B.forEach(q => { const dd = Math.hypot(p.x - q.x, p.y - q.y); if (dd < bd) { bd = dd; bq = q; } }); if (bq) push(p, bq); }); B.forEach(q => { let bp = null, bd = Infinity; A.forEach(p => { const dd = Math.hypot(p.x - q.x, p.y - q.y); if (dd < bd) { bd = dd; bp = p; } }); if (bp) push(bp, q); }); } const aM = A[Math.floor(A.length / 2)] || A[0], bM = B[Math.floor(B.length / 2)] || B[0]; if (show && aM && bM) addText(svg, (aM.x + bM.x) / 2 + 4, (aM.y + bM.y) / 2 - 6, `${fmt((i + 1) * cell.nomV, 1)}V`, { fill: C.muted, "font-size": "10px", "font-weight": "700" }); }
+    } else {
+      // manual mode: draw user-specified connections
+      builder.manualConns.forEach(conn => {
+        const pa = ctr(conn.a), pb = ctr(conn.b); if (!pa || !pb) return;
+        const isParallel = conn.type === "parallel";
+        const col = isParallel ? stripCol : "#f7b955";
+        addLine(svg, pa.x, pa.y, pb.x, pb.y, { stroke: col, "stroke-width": stripPx, "stroke-linecap": "round", "stroke-opacity": 0.92 });
+        addText(svg, (pa.x+pb.x)/2 + 3, (pa.y+pb.y)/2 - 5, isParallel ? "P" : "S", { fill: col, "font-size": "9px", "font-weight": "800", "text-anchor": "middle" });
+      });
+    }
+  }
+  // 3) jumper wires (bold, with dark outline)
+  builder.wires.forEach(w => { const a = ctr(w.a), z = ctr(w.b); addLine(svg, a.x, a.y, z.x, z.y, { stroke: "#161616", "stroke-width": 9, "stroke-opacity": 0.5, "stroke-linecap": "round" }); addLine(svg, a.x, a.y, z.x, z.y, { stroke: "#ff5e5e", "stroke-width": 6, "stroke-linecap": "round" }); addText(svg, (a.x + z.x) / 2, (a.y + z.y) / 2 - 7, w.gauge + " AWG", { fill: "#ff5e5e", "font-size": "11px", "text-anchor": "middle", "font-weight": "800" }); });
+  // 4) cell numbers ON TOP (bigger, white halo)
+  builder.cells.forEach((v, k) => { if (rad < 6) return; const p = ctr(k); addText(svg, p.x, p.y + rad * 0.34, String(v.g), { fill: "#0c1018", "font-size": Math.max(12, rad * 1.05) + "px", "text-anchor": "middle", "font-weight": "800", stroke: "#ffffff", "stroke-width": Math.max(1.6, rad * 0.13), "paint-order": "stroke" }); });
+  if (builder._connectFrom) { const p = ctr(builder._connectFrom); svg.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: rad + 4, fill: "none", stroke: "#ff5e5e", "stroke-width": 3, "stroke-dasharray": "4 3" })); }
+  // 5) pack terminals — large and labelled
+  if (b) {
+    let nP = null, pP = null; builder.cells.forEach((v, k) => { if (v.g === b.gids[0] && !nP) nP = ctr(k); }); builder.cells.forEach((v, k) => { if (v.g === b.gids[b.gids.length - 1]) pP = ctr(k); });
+    const tr = Math.max(12, rad * 0.85);
+    const term = (p, color, glyph, ink, label) => { if (!p) return; svg.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: tr, fill: color, stroke: "#fff", "stroke-width": 2.5 })); addText(svg, p.x, p.y + tr * 0.42, glyph, { fill: ink, "font-size": (tr * 1.4) + "px", "text-anchor": "middle", "font-weight": "900" }); addText(svg, p.x, Math.max(11, p.y - rad - 5), label, { fill: color, "font-size": "11px", "text-anchor": "middle", "font-weight": "800" }); };
+    term(nP, C.term, "−", "#fff", "PACK −");
+    term(pP, C.termP, "+", "#1c1600", "PACK +");
+    addText(svg, vbW / 2, 18, `W ${fmt(usedW(), 1)} mm · H ${fmt(usedH(), 1)} mm · ${b.total} cells · ${fmt(b.nomV, 1)} V nominal`, { fill: C.dim, "font-size": "12px", "text-anchor": "middle", "font-weight": "700" });
+  }
+  $("builderLegend").innerHTML = `<span class="legend-item"><span class="legend-swatch" style="background:${stripCol};height:7px;"></span>${STRIP_LABEL[builder.strip.material]} busbar (${builder.strip.width}×${builder.strip.thickness} mm, drawn to scale)</span><span class="legend-item"><span class="legend-swatch" style="background:#ff5e5e;height:6px;"></span>Jumper wire</span><span class="legend-item"><span class="legend-dot" style="background:var(--cool)"></span>Pack −</span><span class="legend-item"><span class="legend-dot" style="background:var(--amber)"></span>Pack +</span><span class="legend-item">solid = top weld · faded = bottom weld · each colour = one series group</span>`;
+}
+function usedW() { let mn = 1e9, mx = -1e9, odd = false; builder.cells.forEach((v, k) => { const [r, c] = k.split(",").map(Number); mn = Math.min(mn, c); mx = Math.max(mx, c); if (builder.layout === "stagger" && r % 2 === 1) odd = true; }); const pX = builder.cell.d + builder.spacing; return (mx - mn) * pX + builder.cell.d + (odd ? pX / 2 : 0); }
+function usedH() { let mn = 1e9, mx = -1e9; builder.cells.forEach((v, k) => { const [r] = k.split(",").map(Number); mn = Math.min(mn, r); mx = Math.max(mx, r); }); const pY = builder.layout === "stagger" ? (builder.cell.d + builder.spacing) * 0.866 : builder.cell.d + builder.spacing; return (mx - mn) * pY + builder.cell.d; }
+function slotFromEvent(e) { const svg = $("builderSvg"), m = builder._map; if (!m) return null; const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const ctm = svg.getScreenCTM(); if (!ctm) return null; const p = pt.matrixTransform(ctm.inverse()); const mmx = (p.x - m.ox) / m.scale, mmy = (p.y - m.oy) / m.scale; const r = Math.round((mmy - (m.wall + m.d / 2)) / m.pY); const xo = (m.stg && ((r % 2) + 2) % 2 === 1) ? m.pX / 2 : 0; const c = Math.round((mmx - (m.wall + m.d / 2) - xo) / m.pX); if (r < 0 || r >= builder.gridRows || c < 0 || c >= builder.gridCols) return null; return { r, c }; }
+function applySlot(slot, erase) { const key = slot.r + "," + slot.c; if (builder.tool === "connect") return; if (key === builder._lastKey) return; builder._lastKey = key; if (erase) { builder.cells.delete(key); builder.wires = builder.wires.filter(w => w.a !== key && w.b !== key); } else { builder.cells.set(key, { g: builder.activeGroup }); if (builder.activeGroup > builder.maxGroup) builder.maxGroup = builder.activeGroup; builder.measured = false; } refreshBattery(); }
+function connectClick(slot) {
+  const key = slot.r + "," + slot.c;
+  if (!builder.cells.has(key)) { builder._connectFrom = null; drawBuilder(); return; }
+  if (!builder._connectFrom) { builder._connectFrom = key; drawBuilder(); return; }
+  if (builder._connectFrom === key) { builder._connectFrom = null; drawBuilder(); return; }
+  if (builder.manualMode) {
+    const ca = builder.cells.get(builder._connectFrom), cb = builder.cells.get(key);
+    if (!ca || !cb) { builder._connectFrom = null; drawBuilder(); return; }
+    const b = computePack();
+    const gi = b ? b.gids.indexOf(ca.g) : -1, gj = b ? b.gids.indexOf(cb.g) : -1;
+    const alreadyConn = builder.manualConns.some(c => (c.a === builder._connectFrom && c.b === key) || (c.a === key && c.b === builder._connectFrom));
+    if (alreadyConn) { showToast("Connection already exists.", true); builder._connectFrom = null; drawBuilder(); return; }
+    if (ca.g === cb.g) {
+      builder.manualConns.push({ a: builder._connectFrom, b: key, type: "parallel" });
+      showToast(`Parallel (P) connection drawn — Group ${ca.g}`);
+    } else if (gi >= 0 && gj >= 0 && Math.abs(gi - gj) === 1) {
+      builder.manualConns.push({ a: builder._connectFrom, b: key, type: "series" });
+      showToast(`Series (S) connection drawn — Group ${ca.g} ↔ ${cb.g}`);
+    } else {
+      showToast(`⛔ Invalid: Groups ${ca.g} and ${cb.g} are not adjacent — this would short cells in between.`, true);
+    }
+    builder._connectFrom = null; refreshBattery(); return;
+  }
+  builder.wires.push({ a: builder._connectFrom, b: key, gauge: builder.wireGauge });
+  builder._connectFrom = null; refreshBattery();
+}
+function pointFromEvent(e) { const svg = $("builderSvg"); const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const ctm = svg.getScreenCTM(); if (!ctm) return null; return pt.matrixTransform(ctm.inverse()); }
+function cellCenterPx(key) { const m = builder._map; if (!m) return null; const [r, c] = key.split(",").map(Number); return { x: m.ox + (m.wall + m.d / 2 + c * m.pX + (m.stg && r % 2 === 1 ? m.pX / 2 : 0)) * m.scale, y: m.oy + (m.wall + m.d / 2 + r * m.pY) * m.scale }; }
+function distToSeg(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy; if (L2 < 1e-6) return Math.hypot(p.x - a.x, p.y - a.y); let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2; t = Math.max(0, Math.min(1, t)); return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)); }
+function wireHit(pt) { const m = builder._map; if (!m || !pt) return -1; const thr = Math.max(8, m.d / 2 * m.scale * 0.7); let bi = -1, bd = thr; for (let i = 0; i < builder.wires.length; i++) { const a = cellCenterPx(builder.wires[i].a), z = cellCenterPx(builder.wires[i].b); if (!a || !z) continue; const dd = distToSeg(pt, a, z); if (dd < bd) { bd = dd; bi = i; } } return bi; }
+
+/* charts */
+function drawChart(id, o) { const svg = $(id); svg.innerHTML = ""; const W = 560, H = 360, m = { l: 62, r: 18, t: 16, b: 46 }, C = { grid: cssVar("--grid"), axis: cssVar("--muted"), muted: cssVar("--muted") }; svg.setAttribute("viewBox", `0 0 ${W} ${H}`); const N = 80, xMax = o.xMax > 0 ? o.xMax : 1, pts = []; let yMaxV = 0; for (let i = 0; i <= N; i++) { const x = xMax * i / N, y = o.fn(x); pts.push({ x, y }); if (y > yMaxV) yMaxV = y; } let yTop = niceCeil(yMaxV * 1.08); if (yTop <= 0) yTop = 1; const px = x => m.l + x / xMax * (W - m.l - m.r), py = y => (H - m.b) - y / yTop * (H - m.t - m.b), gx = niceStep(xMax, 6), gy = niceStep(yTop, 5); for (let x = 0; x <= xMax + 1e-9; x += gx) { addLine(svg, px(x), py(0), px(x), py(yTop), { stroke: C.grid }); addText(svg, px(x), H - m.b + 20, fmt(x, x < 10 ? 1 : 0), { fill: C.muted, "font-size": "13px", "text-anchor": "middle" }); } for (let y = 0; y <= yTop + 1e-9; y += gy) { addLine(svg, px(0), py(y), px(xMax), py(y), { stroke: C.grid }); addText(svg, m.l - 9, py(y) + 4, fmt(y, y < 10 ? 1 : 0), { fill: C.muted, "font-size": "13px", "text-anchor": "end" }); } addLine(svg, px(0), py(0), px(xMax), py(0), { stroke: C.axis, "stroke-width": 1.4 }); addLine(svg, px(0), py(0), px(0), py(yTop), { stroke: C.axis, "stroke-width": 1.4 }); const dp = pts.map((p, i) => (i ? "L" : "M") + px(p.x) + " " + py(p.y)).join(" "); svg.appendChild(svgEl("path", { d: dp + ` L ${px(xMax)} ${py(0)} L ${px(0)} ${py(0)} Z`, fill: o.color, "fill-opacity": "0.09", stroke: "none" })); svg.appendChild(svgEl("path", { d: dp, fill: "none", stroke: o.color, "stroke-width": 3.4, "stroke-linejoin": "round" })); if (o.markerX != null) { const mx = Math.min(o.markerX, xMax), my = o.fn(mx); addLine(svg, px(mx), py(0), px(mx), py(yTop), { stroke: o.color, "stroke-width": 1.4, "stroke-dasharray": "5 4", "stroke-opacity": 0.75 }); svg.appendChild(svgEl("circle", { cx: px(mx), cy: py(my), r: 6, fill: o.color, stroke: "#fff", "stroke-width": 2 })); addText(svg, px(mx) - 8, py(my) - 11, `${fmt(my, 2)} ${o.yUnit || ""}`, { fill: o.color, "font-size": "14px", "font-weight": "800", "text-anchor": "end" }); } addText(svg, m.l + (W - m.l - m.r) / 2, H - 6, "Current (A)", { fill: C.muted, "font-size": "13px", "text-anchor": "middle" }); }
+function drawAllCharts(b, I) { if (!b) { ["chartVterm", "chartSag", "chartPower", "chartLoss"].forEach(id => $(id).innerHTML = ""); return; } drawChart("chartVterm", { fn: x => Math.max(0, b.nomV - x * b.R), xMax: b.maxA, color: cssVar("--cyan"), markerX: I, yUnit: "V" }); drawChart("chartSag", { fn: x => x * b.R, xMax: b.maxA, color: cssVar("--red"), markerX: I, yUnit: "V" }); drawChart("chartPower", { fn: x => Math.max(0, b.nomV - x * b.R) * x, xMax: b.maxA, color: cssVar("--green"), markerX: I, yUnit: "W" }); drawChart("chartLoss", { fn: x => x * x * b.R, xMax: b.maxA, color: cssVar("--amber"), markerX: I, yUnit: "W" }); }
+
+function renderAnalyzerSidebar(b, l) {
+  const sid = $("analyzerSidebar"); if (!sid) return;
+  if (!b || !l) { sid.innerHTML = '<div class="aw-hint" style="padding:8px;">Place cells to see metrics.</div>'; return; }
+  const rt = !isFinite(l.runtimeH) ? "—" : l.runtimeH >= 1 ? fmt(l.runtimeH,2)+"h" : fmt(l.runtimeH*60,0)+"min";
+  const over = l.I > b.maxA;
+  const M = [
+    { lab:"Analyzed Layout", val: b.balanced ? `${b.S}S${b.Pmin}P` : `${b.S}S·${b.Pmin}–${b.Pmax}P`, bg:"rgba(91,140,255,0.22)", col:"#7ea6ff" },
+    { lab:"Nominal Voltage", val:`${fmt(b.nomV,2)} V`, bg:"rgba(56,189,248,0.18)", col:"#38bdf8" },
+    { lab:"Pack Resistance", val:`${fmt(b.R*1000,1)} mΩ`, bg:"rgba(167,139,250,0.18)", col:"#a78bfa" },
+    { lab:"Pack Capacity", val:`${fmt(b.capAh,2)} Ah`, bg:"rgba(52,211,153,0.18)", col:"#34d399" },
+    { lab:"Nominal Energy", val:`${fmt(b.wh,1)} Wh`, bg:"rgba(52,211,153,0.13)", col:"#34d399" },
+    { lab:"Selected Load", val:`${fmt(l.I,2)} A`, bg: over ? "rgba(251,113,133,0.28)" : "rgba(244,114,182,0.18)", col: over ? "#fb7185" : "#f472b6" },
+    { lab:"Terminal Voltage", val:`${fmt(l.Vterm,2)} V`, bg:"rgba(56,189,248,0.13)", col:"#38bdf8" },
+    { lab:"Voltage Sag", val:`${fmt(l.Vsag,2)} V`, bg:"rgba(251,113,133,0.15)", col:"#fb7185" },
+    { lab:"Delivered Power", val:`${fmt(l.Pdel,1)} W`, bg:"rgba(52,211,153,0.13)", col:"#34d399" },
+    { lab:"Internal Loss", val:`${fmt(l.Ploss,1)} W`, bg:"rgba(247,185,85,0.15)", col:"#f7b955" },
+    { lab:"Efficiency", val:`${fmt(l.eff,1)} %`, bg:"rgba(52,211,153,0.13)", col:"#34d399" },
+    { lab:"Runtime", val:rt, bg:"rgba(56,189,248,0.13)", col:"#38bdf8" },
+  ];
+  let html = M.map(m => `<div class="aw-metric" style="background:${m.bg}"><div class="am-lab">${m.lab}</div><div class="am-val" style="color:${m.col}">${m.val}</div></div>`).join("");
+  if (over) html += `<div class="aw-over-warn">⛔ ${fmt(l.I,1)} A exceeds pack max ${fmt(b.maxA,0)} A!</div>`;
+  sid.innerHTML = html;
+}
+function refreshBattery() { const b = computePack(); const sl = $("loadSlider"); if (b) { sl.max = Math.max(1, Math.round(b.maxA)); sl.step = b.maxA > 60 ? 1 : 0.5; if (builder.load > b.maxA || builder.load <= 0) builder.load = Math.round(b.maxA * 0.5 * 10) / 10; sl.value = builder.load; } const l = b ? loadMetrics(b, builder.load) : null; $("loadValue").textContent = b ? fmt(builder.load, 1) + " A" : "—"; renderMetrics(b, l); renderWarnings(b, l); drawBuilder(); drawAllCharts(b, builder.load); renderAnalyzerSidebar(b, l); $("activeGroupDisp").textContent = builder.activeGroup; $("activeGroupDisp").style.background = groupColor(builder.activeGroup); }
+
+/* ===== cell selection ===== */
+function setCell(cell) { builder.cell = cell; $("cellLockNote").textContent = cell.official ? "🔒 Official cell — size & chemistry fixed" : ""; $("cellSpecLine").innerHTML = `${escapeHtml(cell.name)} · <strong>${cell.form}</strong> · ${CHEM[cell.chem].label} · ${fmt(cell.cap)} mAh · ${fmt(cell.maxA)} A · ${fmt(cell.ir)} mΩ · ${fmt(cell.nomV, 2)} V · ${fmt(cell.weight)} g`; refreshBattery(); }
+function filteredModels() { return CELL_LIB.filter(c => (builder.filter.mfr === "all" || c.mfr === builder.filter.mfr) && (builder.filter.form === "all" || c.form === builder.filter.form) && (builder.filter.chem === "all" || c.chem === builder.filter.chem)); }
+function buildModelSelect(preferId) { const ms = filteredModels(); const items = ms.map(c => ({ value: c.id, label: `${c.mfr} ${c.name}`, group: c.form })); let pick = preferId && ms.find(c => c.id === preferId) ? preferId : (ms[0] ? ms[0].id : null); makeSelect("modelMount", items.length ? items : [{ value: "", label: "No cells match filters" }], pick || "", v => { const lib = CELL_LIB.find(c => c.id === v); if (lib) setCell(resolveCell(lib)); }); if (pick) { const lib = CELL_LIB.find(c => c.id === pick); if (lib) setCell(resolveCell(lib)); } }
+
+/* ===== measured cells ===== */
+function buildFromMeasured() {
+  const raw = $("measInput").value.trim(); if (!raw) { showToast("Paste some cell capacities first.", true); return; }
+  const toks = raw.split(/[\s,;\n]+/).filter(Boolean); const cells = [];
+  for (const t of toks) { if (t.includes(":")) { const [a, b] = t.split(":"); const cap = parseFloat(a), ir = parseFloat(b); if (Number.isFinite(cap)) cells.push({ cap, ir: Number.isFinite(ir) ? ir : null }); } else { const cap = parseFloat(t); if (Number.isFinite(cap)) cells.push({ cap, ir: null }); } }
+  if (!cells.length) { showToast("Couldn't parse any numbers.", true); return; }
+  const S = clampInt(parseFloat($("genS").value), 1, 24), P = clampInt(parseFloat($("genP").value), 1, 24), need = S * P;
+  cells.sort((a, b) => b.cap - a.cap);
+  // snake-balance into S groups by capacity
+  const groups = Array.from({ length: S }, () => []); const totals = new Array(S).fill(0);
+  cells.forEach(c => { let gi = 0; for (let i = 1; i < S; i++) if (totals[i] < totals[gi]) gi = i; groups[gi].push(c); totals[gi] += c.cap; });
+  builder.cells.clear(); builder.wires = []; builder.palette = []; builder.maxGroup = S; builder.measured = true; builder.gridRows = Math.max(S, 4); builder.gridCols = Math.max(...groups.map(g => g.length), 4);
+  groups.forEach((g, gi) => g.forEach((c, ci) => builder.cells.set(gi + "," + ci, { g: gi + 1, cap: c.cap, ir: c.ir != null ? c.ir : undefined })));
+  $("gridColsR").value = builder.gridCols; $("gridRowsR").value = builder.gridRows; $("gridColsV").textContent = builder.gridCols; $("gridRowsV").textContent = builder.gridRows;
+  builder._lastKey = null; refreshBattery();
+  if (cells.length !== need) showToast(`Placed ${cells.length} cells into ${S} groups (you set S×P = ${need}). Groups may be uneven.`, true); else showToast(`Built ${S}S${P}P from ${cells.length} measured cells, balanced by capacity.`);
+}
+
+/* ===== events ===== */
+function readUIIntoState() { state.title = $("problemTitle").value; state.statement = $("problemStatement").value; state.var1 = $("varName1").value || "x₁"; state.var2 = $("varName2").value || "x₂"; state.c1 = parseFloat($("objC1").value) || 0; state.c2 = parseFloat($("objC2").value) || 0; state.objUnit = $("objUnit").value; state.constraints = Array.from($("constraintsBody").querySelectorAll("tr")).map(tr => { const g = f => tr.querySelector(`[data-field="${f}"]`).value; return { name: g("name"), a1: parseFloat(g("a1")) || 0, a2: parseFloat(g("a2")) || 0, op: g("op"), b: parseFloat(g("b")) || 0 }; }); }
+function setTheme(t) { document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("multilp-theme", t); } catch (e) {} if (state.lastResult) drawGraph(state.lastResult); if ($("view-battery").classList.contains("active")) refreshBattery(); }
+function switchView(v) { document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.view === v)); document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "view-" + v)); if (v === "battery") refreshBattery(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+function generateGrid() { const S = clampInt(parseFloat($("genS").value), 1, 24), P = clampInt(parseFloat($("genP").value), 1, 24); builder.cells.clear(); builder.wires = []; builder.maxGroup = S; builder.activeGroup = 1; builder.measured = false; builder.gridRows = Math.max(S, 4); builder.gridCols = Math.max(P, 4); $("gridColsR").value = builder.gridCols; $("gridRowsR").value = builder.gridRows; $("gridColsV").textContent = builder.gridCols; $("gridRowsV").textContent = builder.gridRows; for (let g = 0; g < S; g++) for (let p = 0; p < P; p++) builder.cells.set(g + "," + p, { g: g + 1 }); builder._lastKey = null; refreshBattery(); }
+function wire() {
+  document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+  $("btnPrint").addEventListener("click", () => window.print());
+  $("btnTheme").addEventListener("click", () => setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+  $("demoToggle").addEventListener("change", e => setDemo(e.target.checked));
+  // header hide on scroll
+  let lastY = window.scrollY; window.addEventListener("scroll", () => { const y = window.scrollY, h = $("appHeader"); if (y > lastY && y > 90) h.classList.add("hide"); else h.classList.remove("hide"); lastY = y; }, { passive: true });
+
+  presetCS = makeSelect("presetSelectMount", [{ value: "blank", label: "— Start blank —" }, { value: "flashlight", label: "🔦 Flashlight Build Planner" }, { value: "bakery", label: "🍞 Bakery (production mix)" }, { value: "farm", label: "🌾 Farm / Crops" }, { value: "diet", label: "🥗 Diet (minimize cost)" }, { value: "investment", label: "💼 Investment mix" }], "blank", v => { loadPreset(v); readUIIntoState(); if (v === "blank") clearSolution(); else $("btnSolve").click(); });
+  document.querySelectorAll("#objSense button").forEach(b => b.addEventListener("click", () => { state.sense = b.dataset.sense; document.querySelectorAll("#objSense button").forEach(x => x.classList.toggle("active", x === b)); renderObjEqPreview(); renderModel(); }));
+  ["problemTitle", "problemStatement", "varName1", "varName2", "objC1", "objC2", "objUnit"].forEach(id => $(id).addEventListener("input", () => { readUIIntoState(); renderObjEqPreview(); renderModel(); renderMatrix(); }));
+  $("constraintsBody").addEventListener("input", () => { readUIIntoState(); renderModel(); renderMatrix(); });
+  $("constraintsBody").addEventListener("change", () => { readUIIntoState(); renderModel(); renderMatrix(); });
+  $("constraintsBody").addEventListener("click", e => { const btn = e.target.closest("button[data-action='remove']"); if (!btn) return; readUIIntoState(); state.constraints.splice(parseInt(btn.closest("tr").dataset.idx, 10), 1); renderConstraintsTable(); renderModel(); renderMatrix(); });
+  $("btnAddConstraint").addEventListener("click", () => { readUIIntoState(); state.constraints.push({ name: `Constraint ${state.constraints.length + 1}`, a1: 1, a2: 1, op: "<=", b: 10 }); renderConstraintsTable(); renderModel(); renderMatrix(); });
+  $("btnSolve").addEventListener("click", () => { readUIIntoState(); try { const res = solveLP(); state.lastResult = res; renderResult(res); if (res.status === "optimal") showToast(`Solved. Z* = ${fmt(res.optimal.z)}`); else showToast("Problem is " + res.status + ".", true); } catch (err) { console.error(err); showToast("Solver error: " + err.message, true); } });
+  document.querySelectorAll("#stepFilter button").forEach(b => b.addEventListener("click", () => { state.stepFilter = b.dataset.f; document.querySelectorAll("#stepFilter button").forEach(x => x.classList.toggle("active", x === b)); if (state.lastResult) renderSteps(state.lastResult.steps); }));
+  document.querySelectorAll("#stepSort button").forEach(b => b.addEventListener("click", () => { state.stepSort = b.dataset.s; document.querySelectorAll("#stepSort button").forEach(x => x.classList.toggle("active", x === b)); if (state.lastResult) renderSteps(state.lastResult.steps); }));
+  $("btnGraphReset").addEventListener("click", () => { resetGraphView(); applyGraphView(); });
+  $("graph").addEventListener("wheel", e => {
+    if (!state.lastResult) return;
+    e.preventDefault();
+    const svg = $("graph"), W = 600, H = 540;
+    if (e.ctrlKey || e.metaKey) {
+      const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+      const rect = svg.getBoundingClientRect();
+      const fx = (e.clientX - rect.left) / rect.width, fy = (e.clientY - rect.top) / rect.height;
+      const vw = W / graphView.zoom, vh = H / graphView.zoom;
+      const worldX = graphView.panX + fx * vw, worldY = graphView.panY + fy * vh;
+      graphView.zoom = Math.max(1, Math.min(8, graphView.zoom * factor));
+      const nw = W / graphView.zoom, nh = H / graphView.zoom;
+      graphView.panX = worldX - fx * nw; graphView.panY = worldY - fy * nh;
+    } else if (e.shiftKey) {
+      graphView.panX += e.deltaY * 0.4 / graphView.zoom;
+    } else {
+      graphView.panY += e.deltaY * 0.4 / graphView.zoom;
+    }
+    applyGraphView();
+  }, { passive: false });
+
+  // battery filters + model
+  makeSelect("mfrMount", [{ value: "all", label: "All manufacturers" }].concat([...new Set(CELL_LIB.map(c => c.mfr))].sort().map(m => ({ value: m, label: m }))), "all", v => { builder.filter.mfr = v; buildModelSelect(); });
+  makeSelect("formMount", [{ value: "all", label: "All forms" }].concat([...new Set(CELL_LIB.map(c => c.form))].sort().map(f => ({ value: f, label: f }))), "all", v => { builder.filter.form = v; buildModelSelect(); });
+  makeSelect("chemMount", [{ value: "all", label: "All chemistries" }, { value: "LIION", label: "Li-ion" }, { value: "LFP", label: "LFP" }, { value: "LIPO", label: "LiPo" }], "all", v => { builder.filter.chem = v; buildModelSelect(); });
+  buildModelSelect("p42a");
+
+  $("grpMinus").addEventListener("click", () => { builder.activeGroup = Math.max(1, builder.activeGroup - 1); refreshBattery(); });
+  $("grpPlus").addEventListener("click", () => { builder.activeGroup = Math.min(99, builder.activeGroup + 1); if (builder.activeGroup > builder.maxGroup) builder.maxGroup = builder.activeGroup; refreshBattery(); });
+  document.querySelectorAll("#toolSel button").forEach(b => b.addEventListener("click", () => { builder.tool = b.dataset.tool; builder._connectFrom = null; document.querySelectorAll("#toolSel button").forEach(x => x.classList.toggle("active", x === b)); $("builderSvg").style.cursor = b.dataset.tool === "connect" ? "pointer" : "crosshair"; drawBuilder(); }));
+  document.querySelectorAll("#layoutPack button").forEach(b => b.addEventListener("click", () => { builder.layout = b.dataset.pack; document.querySelectorAll("#layoutPack button").forEach(x => x.classList.toggle("active", x === b)); refreshBattery(); }));
+  document.querySelectorAll("#layerSel button").forEach(b => b.addEventListener("click", () => { builder.layer = b.dataset.layer; document.querySelectorAll("#layerSel button").forEach(x => x.classList.toggle("active", x === b)); drawBuilder(); }));
+  document.querySelectorAll("#stripMat button").forEach(b => b.addEventListener("click", () => { builder.strip.material = b.dataset.mat; document.querySelectorAll("#stripMat button").forEach(x => x.classList.toggle("active", x === b)); refreshBattery(); }));
+  $("stripW").addEventListener("input", () => { builder.strip.width = parseFloat($("stripW").value) || 0; refreshBattery(); });
+  $("stripT").addEventListener("input", () => { builder.strip.thickness = parseFloat($("stripT").value) || 0; refreshBattery(); });
+  $("wireGauge").addEventListener("input", () => { builder.wireGauge = clampInt(parseFloat($("wireGauge").value), 6, 30); refreshBattery(); });
+  $("lySpacing").addEventListener("input", () => { builder.spacing = Math.max(0, parseFloat($("lySpacing").value) || 0); refreshBattery(); });
+  $("gridColsR").addEventListener("input", () => { builder.gridCols = clampInt(parseFloat($("gridColsR").value), 4, 30); $("gridColsV").textContent = builder.gridCols; drawBuilder(); });
+  $("gridRowsR").addEventListener("input", () => { builder.gridRows = clampInt(parseFloat($("gridRowsR").value), 4, 24); $("gridRowsV").textContent = builder.gridRows; drawBuilder(); });
+  $("btnGenerate").addEventListener("click", generateGrid);
+  $("btnClearPack").addEventListener("click", () => { builder.cells.clear(); builder.wires = []; builder.manualConns = []; builder._lastKey = null; builder._connectFrom = null; builder.measured = false; refreshBattery(); });
+  $("btnClearWires").addEventListener("click", () => { builder.wires = []; refreshBattery(); });
+  $("btnManualMode").addEventListener("click", () => {
+    builder.manualMode = !builder.manualMode;
+    builder._connectFrom = null;
+    const btn = $("btnManualMode"), clrBtn = $("btnClearManual");
+    btn.textContent = builder.manualMode ? "⚡ Auto wiring" : "🔌 Manual wiring";
+    btn.style.background = builder.manualMode ? "rgba(91,140,255,0.25)" : "";
+    btn.style.borderColor = builder.manualMode ? "var(--primary)" : "";
+    clrBtn.style.display = builder.manualMode ? "" : "none";
+    showToast(builder.manualMode ? "Manual wiring ON — Connect tool draws explicit S/P connections" : "Auto wiring ON — connections drawn automatically");
+    refreshBattery();
+  });
+  $("btnClearManual").addEventListener("click", () => { builder.manualConns = []; builder._connectFrom = null; refreshBattery(); showToast("Manual connections cleared."); });
+  $("btnBuildMeas").addEventListener("click", buildFromMeasured);
+  $("btnResetView").addEventListener("click", () => { builder.view = { zoom: 1, panX: 0, panY: 0 }; applyView(); });
+  $("loadSlider").addEventListener("input", e => { builder.load = parseFloat(e.target.value) || 0; const b = computePack(), l = b ? loadMetrics(b, builder.load) : null; $("loadValue").textContent = b ? fmt(builder.load, 1) + " A" : "—"; renderMetrics(b, l); renderWarnings(b, l); drawAllCharts(b, builder.load); renderAnalyzerSidebar(b, l); });
+  $("btnAnalyzer").addEventListener("click", () => { const w = $("analyzerWin"); const show = w.style.display === "none"; w.style.display = show ? "flex" : "none"; if (show) refreshBattery(); });
+  $("analyzerClose").addEventListener("click", () => { $("analyzerWin").style.display = "none"; });
+  (function () { const win = $("analyzerWin"), head = $("analyzerHead"); let drag = false, ox = 0, oy = 0; head.addEventListener("pointerdown", e => { if (e.target.closest(".aw-close")) return; const r = win.getBoundingClientRect(); win.style.left = r.left + "px"; win.style.top = r.top + "px"; win.style.right = "auto"; win.style.transform = "none"; ox = e.clientX - r.left; oy = e.clientY - r.top; drag = true; try { head.setPointerCapture(e.pointerId); } catch (x) {} }); head.addEventListener("pointermove", e => { if (!drag) return; win.style.left = Math.max(0, Math.min(window.innerWidth - 80, e.clientX - ox)) + "px"; win.style.top = Math.max(0, Math.min(window.innerHeight - 40, e.clientY - oy)) + "px"; }); head.addEventListener("pointerup", () => drag = false); })();
+
+  const svg = $("builderSvg");
+  svg.addEventListener("contextmenu", e => { e.preventDefault(); const wi = wireHit(pointFromEvent(e)); if (wi >= 0) { builder.wires.splice(wi, 1); refreshBattery(); return; } const s = slotFromEvent(e); if (s) { builder._lastKey = null; builder.cells.delete(s.r + "," + s.c); builder.wires = builder.wires.filter(w => w.a !== s.r + "," + s.c && w.b !== s.r + "," + s.c); refreshBattery(); } });
+  svg.addEventListener("pointerdown", e => { if (e.button === 2) return; if (builder.tool === "connect") { const wi = wireHit(pointFromEvent(e)); if (wi >= 0) { builder.wires.splice(wi, 1); refreshBattery(); return; } const s = slotFromEvent(e); if (s) connectClick(s); return; } const s = slotFromEvent(e); if (!s) return; builder._painting = true; builder._lastKey = null; try { svg.setPointerCapture(e.pointerId); } catch (x) {} applySlot(s, builder.tool === "erase" || e.shiftKey); });
+  svg.addEventListener("pointermove", e => { if (!builder._painting) return; const s = slotFromEvent(e); if (s) applySlot(s, builder.tool === "erase" || e.shiftKey); });
+  svg.addEventListener("pointerup", () => { builder._painting = false; builder._lastKey = null; });
+  svg.addEventListener("pointerleave", () => { builder._painting = false; });
+  svg.addEventListener("wheel", e => { if (!builder._baseVb) return; if (e.ctrlKey) { e.preventDefault(); const base = builder._baseVb, v = builder.view, rect = svg.getBoundingClientRect(); const fx = (e.clientX - rect.left) / rect.width, fy = (e.clientY - rect.top) / rect.height; const Px = v.panX + fx * (base.w / v.zoom), Py = v.panY + fy * (base.h / v.zoom); v.zoom = Math.max(1, Math.min(6, v.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); v.panX = Px - fx * (base.w / v.zoom); v.panY = Py - fy * (base.h / v.zoom); applyView(); } else if (e.shiftKey) { e.preventDefault(); const v = builder.view, base = builder._baseVb; v.panX += (e.deltaY) * 0.5 / v.zoom; applyView(); } }, { passive: false });
+}
+
+/* ===== demo / boot ===== */
+function setDemo(on) { $("demoToggle").checked = on; if (on) { if (presetCS) presetCS._set("flashlight"); loadPreset("flashlight"); readUIIntoState(); $("btnSolve").click(); $("genS").value = 3; $("genP").value = 2; generateGrid(); } else { if (presetCS) presetCS._set("blank"); loadPreset("blank"); clearSolution(); builder.cells.clear(); builder.wires = []; builder.measured = false; builder.activeGroup = 1; builder.maxGroup = 1; builder._lastKey = null; } if ($("view-battery").classList.contains("active")) refreshBattery(); }
+function init() { try { const s = localStorage.getItem("multilp-theme"); if (s) document.documentElement.setAttribute("data-theme", s); } catch (e) {} builder.cell = resolveCell(CELL_LIB.find(c => c.id === "p42a")); $("gridColsR").value = builder.gridCols; $("gridRowsR").value = builder.gridRows; $("gridColsV").textContent = builder.gridCols; $("gridRowsV").textContent = builder.gridRows; wire(); setDemo(false); }
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
